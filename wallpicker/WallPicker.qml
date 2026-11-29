@@ -6,16 +6,14 @@ import Quickshell.Wayland
 import "../themes"
 import "../glyphs"
 
-// Wallpaper picker: tzeuk functionality (ALL / FOLDERS views, breadcrumb, filter with normal/insert modes,
-// thumb cache, awww/swww/hyprpaper apply + tzk-theme, IPC "wallpaper") with the Glyph look: the whole screen is
-// the preview (the selected picture assembles as dots in a wave), a strip of dot-circle thumbs at the bottom with a
-// progress ring, big Doto counter, look / dot size / light controls.
+// Wallpaper picker, 3D card deck: tzeuk functionality (ALL / FOLDERS views, breadcrumb, filter with normal/insert modes,
+// thumb cache, awww/swww/hyprpaper apply + tzk-theme, IPC "wallpaper") on a tilted card carousel. The selected card faces
+// you, the neighbours turn toward it; the selected wallpaper is also the faint backdrop. Folders are dark cards with a count.
 //
-// Keys (normal): ←→ / h l browse · ↵ / space set (enter folder) · i or / filter · tab all/folders · c look (shift+c back)
-//                ↑↓ dot size · shift ↑↓ light · g / G first / last · backspace up · esc back
+// Keys (normal): ←→ / h l browse · ↑↓ jump 5 · ↵ / space set (enter folder) · i or / filter · tab all/folders
+//                g / G first / last · backspace up · esc back
 // Keys (insert): type to filter · ←→ browse · ↵ set · esc normal
-// Mouse: wheel browses, click a circle selects it, click the selected one sets it.
-// Look / dot size / light are saved on apply (cacheDir/glyph-look) and affect the preview.
+// Mouse: wheel browses, click a card selects it, click the selected one sets it.
 Scope {
     id: picker
     property bool shown: false
@@ -26,6 +24,7 @@ Scope {
     readonly property string fDot:  Theme.fontDoto !== "" ? Theme.fontDoto : "monospace"
     readonly property string fMono: Theme.fontMono !== "" ? Theme.fontMono : "monospace"
     readonly property string fSans: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
+    readonly property string fBold: Theme.fontBold !== "" ? Theme.fontBold : "sans-serif"
 
     function dim(a) { return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, a) }
     function fade(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
@@ -81,8 +80,23 @@ Scope {
         return it.path
     }
     property string viewPath: ""
+    property string viewThumb: ""
+    property var palette: []            // pywal colors of the active wallpaper (~/.cache/wal/colors)
+    property string copied: ""
+    function copyHex(h) {
+        Quickshell.execDetached(["wl-copy", h])
+        copied = h
+        copyTimer.restart()
+    }
+    Timer { id: copyTimer; interval: 1400; onTriggered: picker.copied = "" }
+    readonly property string wantThumb: {
+        const it = displayedItems[sel]
+        if (!it) return ""
+        const sh = it.type === "folder" ? it.preview : it
+        return sh ? sh.thumb : ""
+    }
     onWantPathChanged: settle.restart()
-    Timer { id: settle; interval: 160; onTriggered: picker.viewPath = picker.wantPath }
+    Timer { id: settle; interval: 160; onTriggered: { picker.viewPath = picker.wantPath; picker.viewThumb = picker.wantThumb } }
 
     readonly property string selName: {
         const it = displayedItems[sel]
@@ -151,6 +165,7 @@ ROOT='${settings.wallpapersRoot}'
 CACHE='${settings.cacheDir}'
 [ -f "$CACHE/last_wallpaper" ] && printf 'C|%s\\n' "$(cat "$CACHE/last_wallpaper")"
 [ -f "$CACHE/glyph-look" ] && printf 'P|%s\\n' "$(cat "$CACHE/glyph-look")"
+[ -f "$HOME/.cache/wal/colors" ] && printf 'W|%s\\n' "$(paste -sd' ' "$HOME/.cache/wal/colors")"
 [ -d "$ROOT" ] || exit 0
 find "$ROOT" -type d -printf 'D|%P\\n' 2>/dev/null
 find "$ROOT" -type f \\( ${extExpr} \\) -printf 'F|%P\\n' 2>/dev/null
@@ -185,6 +200,8 @@ find "$ROOT" -type f \\( ${extExpr} \\) -printf 'F|%P\\n' 2>/dev/null
                     pitch = Math.max(4, Math.min(32, p[1]))
                     bright = Math.max(10, Math.min(100, p[2]))
                 }
+            } else if (kind === "W") {
+                palette = rel.trim().split(/\s+/).filter(x => /^#?[0-9a-fA-F]{6}$/.test(x)).map(x => x[0] === "#" ? x : "#" + x).slice(0, 16)
             } else if (kind === "D") {
                 dirSet[rel] = true
             } else if (kind === "F") {
@@ -426,6 +443,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
             searchInput.text = ""
             sel = 0
             viewPath = ""
+            viewThumb = ""
             scan()
             Qt.callLater(() => searchInput.forceActiveFocus())
         }
@@ -455,11 +473,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
         if (event.key === Qt.Key_PageDown) { go(5); return }
         if (event.key === Qt.Key_Home) { sel = 0; return }
         if (event.key === Qt.Key_End) { sel = Math.max(0, displayedItems.length - 1); return }
-        if (up || down) {
-            if (shift) bright = Math.max(10, Math.min(100, bright + (up ? 5 : -5)))
-            else pitch = Math.max(4, Math.min(32, pitch + (up ? 1 : -1)))
-            return
-        }
+        if (up || down) { go(up ? -5 : 5); return }
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { activateCurrent(); return }
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) { toggleMode(); return }
 
@@ -487,9 +501,6 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
         case Qt.Key_G:
             sel = shift ? Math.max(0, displayedItems.length - 1) : 0
             break
-        case Qt.Key_C:
-            cycleLook(shift ? -1 : 1)
-            break
         case Qt.Key_Space:
             activateCurrent()
             break
@@ -500,27 +511,42 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
     }
 
     // ── UI ──
+    function paintDots(canvas, gap, alpha) {
+        const ctx = canvas.getContext("2d")
+        ctx.reset()
+        ctx.fillStyle = "rgba(" + Math.round(Theme.fg.r * 255) + "," + Math.round(Theme.fg.g * 255) + "," + Math.round(Theme.fg.b * 255) + "," + alpha + ")"
+        for (let y = gap / 2; y < canvas.height; y += gap)
+            for (let x = gap / 2; x < canvas.width; x += gap) {
+                ctx.beginPath()
+                ctx.arc(x, y, 1, 0, Math.PI * 2)
+                ctx.fill()
+            }
+    }
+
     PanelWindow {
         id: win
 
         property real t: picker.shown ? 1 : 0
         Behavior on t { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
-        // the strip glides with one animation: pos follows sel
+        // the deck glides with one animation: pos follows sel
         property real pos: picker.sel
-        Behavior on pos { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+        Behavior on pos { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
 
-        // circle at distance d: selected 190, neighbours 128, then 12 less each, min 64; linear in between
-        function size(d) { d = Math.abs(d); return d < 1 ? 190 - 62 * d : Math.max(64, 128 - (d - 1) * 12) }
-        readonly property var at: {
-            const a = [0]
-            for (let k = 1; k <= 10; k++) a.push(a[k - 1] + (size(k - 1) + size(k)) / 2 + (k === 1 ? 44 : 22))
-            return a
-        }
-        function off(d) {
-            const a = Math.min(Math.abs(d), 9), k = Math.floor(a), x = at[k] + (at[k + 1] - at[k]) * (a - k)
+        // ── deck geometry (design px on a 1920x1080 canvas) ──
+        readonly property real cardW: 560
+        readonly property real cardH: 350
+        readonly property real tilt: 58       // degrees of the neighbours
+        readonly property real tiltDir: 1     // if the side cards turn AWAY from the centre, set this to -1
+        readonly property real deckY: 450
+        function offX(d) {
+            const a = Math.abs(d), x = a <= 1 ? 470 * a : 470 + (a - 1) * 175
             return d < 0 ? -x : x
         }
+        function cardScale(d) { const a = Math.abs(d); return a < 1 ? 1 - 0.2 * a : Math.max(0.5, 0.8 - (a - 1) * 0.06) }
+        function angle(d) { return -tiltDir * Math.max(-1, Math.min(1, d)) * tilt }
+
+        readonly property var selItem: picker.displayedItems[picker.sel] || null
 
         visible: t > 0
         anchors { left: true; right: true; top: true; bottom: true }
@@ -530,7 +556,6 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: picker.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // 1920x1080 design canvas scaled to the screen
         Item {
             id: stage
             readonly property real u: win.height / 1080
@@ -542,18 +567,16 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
 
             Rectangle { anchors.fill: parent; color: Theme.bg }
 
-            Loader {
-                id: prev
+            // the selected wallpaper, very faint, as the room the deck stands in
+            Image {
                 anchors.fill: parent
-                active: win.visible
-                sourceComponent: Wall {
-                    path: picker.viewPath
-                    look: picker.look
-                    pitch: picker.pitch
-                    bright: picker.bright / 100
-                    origin: Qt.point(width / 2, 850)
-                }
+                source: picker.fileUrl(picker.viewThumb)
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(960, 600)
+                asynchronous: true
+                opacity: 0.22
             }
+            Rectangle { anchors.fill: parent; color: picker.fade(Theme.bg, 0.45) }
 
             // wheel browses; click on empty space puts focus back on the filter input
             MouseArea {
@@ -569,284 +592,354 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                 }
             }
 
-            // labels must stay readable on top of the picture
-            Rectangle {
-                width: parent.width
-                height: 380
-                gradient: Gradient {
-                    GradientStop { position: 0; color: picker.fade(Theme.bg, 0.85) }
-                    GradientStop { position: 1; color: picker.fade(Theme.bg, 0) }
-                }
-            }
-            Rectangle {
-                y: parent.height - height
-                width: parent.width
-                height: 460
-                gradient: Gradient {
-                    GradientStop { position: 0; color: picker.fade(Theme.bg, 0) }
-                    GradientStop { position: 1; color: picker.fade(Theme.bg, 0.9) }
-                }
-            }
+            // ── header ──
+            Item {
+                x: 150
+                y: 70
+                width: stage.width - 300
+                height: 60
 
-            // counter + name + breadcrumb
-            Column {
-                x: 150 - 30 * (1 - win.t)
-                y: 110
-
-                Cap { text: "wallpaper · " + picker.allWallpapers.length + " in " + settings.wallpapersRoot.replace(Quickshell.env("HOME"), "~") }
-                Row {
-                    topPadding: 18
-                    spacing: 10
-                    Dot {
-                        id: idx
-                        text: picker.pad2(picker.displayedItems.length === 0 ? 0 : picker.sel + 1)
-                        font.pixelSize: 150
-                    }
-                    Dot {
-                        anchors.baseline: idx.baseline
-                        text: "/" + picker.pad2(picker.displayedItems.length)
-                        font.pixelSize: 54
-                        color: picker.dim(0.35)
-                    }
-                }
-                Cap {
-                    topPadding: 22
-                    width: 700
-                    elide: Text.ElideRight
-                    text: picker.scanning && picker.displayedItems.length === 0 ? "scanning…"
-                        : picker.displayedItems.length === 0 ? (picker.filterQuery !== "" ? "no matches" : "empty")
-                        : picker.selName
-                    px: 14
+                Text {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    text: "WALLPICKER"
                     color: Theme.fg
+                    font.family: picker.fDot
+                    font.weight: Font.Black
+                    font.pixelSize: 54
+                    font.letterSpacing: 1
                 }
                 Row {
-                    visible: picker.viewMode === "folders"
-                    topPadding: 14
-                    spacing: 8
-                    Repeater {
-                        model: picker.breadcrumb
-                        delegate: Row {
-                            id: crumb
-                            spacing: 8
-                            readonly property bool isLast: index === picker.breadcrumb.length - 1
-                            Cap {
-                                text: modelData.label
-                                px: 11
-                                color: crumb.isLast || crumbHover.hovered ? Theme.fg : picker.dim(0.5)
-                                HoverHandler { id: crumbHover; enabled: !crumb.isLast; cursorShape: Qt.PointingHandCursor }
-                                TapHandler { enabled: !crumb.isLast; onTapped: picker.gotoPath(modelData.path) }
-                            }
-                            Cap { visible: !crumb.isLast; text: "/"; px: 11; color: picker.dim(0.3) }
-                        }
-                    }
-                }
-            }
-
-            // filter, view, look, dials
-            Column {
-                anchors { right: parent.right; rightMargin: 150 - 30 * (1 - win.t) }
-                y: 110
-                spacing: 26
-
-                Rectangle {
-                    id: searchBox
                     anchors.right: parent.right
-                    width: 460
-                    height: 42
-                    radius: 21
-                    color: "transparent"
-                    border.width: 1
-                    border.color: picker.mode === "insert" ? Theme.fg
-                        : (searchBoxHover.containsMouse ? picker.dim(0.55) : picker.dim(0.25))
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        id: prompt
-                        anchors.left: parent.left
-                        anchors.leftMargin: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "/"
-                        color: Theme.accent
-                        font.family: picker.fDot
-                        font.weight: Font.Black
-                        font.pixelSize: 20
-                    }
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 10
+                    spacing: 14
 
                     Rectangle {
-                        id: modeBadge
-                        z: 101
-                        anchors.right: parent.right
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 76; height: 26; radius: 13
-                        color: picker.mode === "insert"
-                            ? (modeBadgeHover.containsMouse ? picker.fade(Theme.accent, 0.15) : "transparent")
-                            : Theme.fg
-                        border.width: picker.mode === "insert" ? 1 : 0
+                        width: 92; height: 28; radius: 14
+                        color: viewHover.containsMouse ? picker.fade(Theme.accent, 0.15) : "transparent"
                         border.color: Theme.accent
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
+                        border.width: viewHover.containsMouse ? 2 : 1
+                        Behavior on border.width { NumberAnimation { duration: 120 } }
                         Text {
                             anchors.centerIn: parent
-                            text: picker.mode === "insert" ? "INSERT" : "NORMAL"
-                            color: picker.mode === "insert" ? Theme.accent : Theme.bg
-                            font.family: picker.fMono
-                            font.pixelSize: 10
-                            font.letterSpacing: 1
-                        }
-                        MouseArea {
-                            id: modeBadgeHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                picker.mode = picker.mode === "insert" ? "normal" : "insert"
-                                if (picker.mode === "insert") searchInput.forceActiveFocus()
-                            }
-                        }
-                    }
-
-                    TextInput {
-                        id: searchInput
-                        z: 1
-                        anchors.left: prompt.right
-                        anchors.leftMargin: 10
-                        anchors.right: modeBadge.left
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.fg
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.fg
-                        font.family: picker.fSans
-                        font.pixelSize: 15
-                        clip: true
-                        readOnly: picker.mode === "normal"
-                        inputMethodHints: Qt.ImhNoPredictiveText
-
-                        onTextChanged: {
-                            picker.filterQuery = text.toLowerCase()
-                            picker.sel = 0
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: searchInput.text.length === 0
-                            text: "FILTER BY NAME..."
-                            color: picker.dim(0.4)
+                            text: picker.viewMode === "all" ? "ALL" : "FOLDERS"
+                            color: Theme.accent
                             font.family: picker.fMono
                             font.pixelSize: 11
                             font.letterSpacing: 1.5
                         }
-
-                        cursorDelegate: Rectangle {
-                            width: picker.mode === "insert" ? 2 : 0
-                            color: Theme.accent
-                            visible: picker.mode === "insert"
+                        MouseArea {
+                            id: viewHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: picker.toggleMode()
                         }
-
-                        Keys.onPressed: (event) => picker.handleKey(event)
                     }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: picker.pad2(picker.displayedItems.length)
+                        color: Theme.fg
+                        font.family: picker.fDot
+                        font.weight: Font.Black
+                        font.pixelSize: 28
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 9; height: 9; radius: 5
+                        color: Theme.accent
+                        SequentialAnimation on opacity {
+                            running: win.visible
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.2; duration: 800 }
+                            NumberAnimation { to: 1.0; duration: 800 }
+                        }
+                    }
+                }
+            }
 
+            // ── filter ──
+            Rectangle {
+                id: searchBox
+                x: (stage.width - width) / 2
+                y: 156
+                width: 560
+                height: 42
+                radius: 21
+                color: "transparent"
+                border.width: 1
+                border.color: picker.mode === "insert" ? Theme.fg
+                    : (searchBoxHover.containsMouse ? picker.dim(0.55) : picker.dim(0.25))
+                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    id: prompt
+                    anchors.left: parent.left
+                    anchors.leftMargin: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "/"
+                    color: Theme.accent
+                    font.family: picker.fDot
+                    font.weight: Font.Black
+                    font.pixelSize: 20
+                }
+
+                Rectangle {
+                    id: modeBadge
+                    z: 101
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 76; height: 26; radius: 13
+                    color: picker.mode === "insert"
+                        ? (modeBadgeHover.containsMouse ? picker.fade(Theme.accent, 0.15) : "transparent")
+                        : Theme.fg
+                    border.width: picker.mode === "insert" ? 1 : 0
+                    border.color: Theme.accent
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: picker.mode === "insert" ? "INSERT" : "NORMAL"
+                        color: picker.mode === "insert" ? Theme.accent : Theme.bg
+                        font.family: picker.fMono
+                        font.pixelSize: 10
+                        font.letterSpacing: 1
+                    }
                     MouseArea {
-                        id: searchBoxHover
-                        z: 100
+                        id: modeBadgeHover
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: picker.mode === "normal"
-                        cursorShape: Qt.IBeamCursor
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            picker.mode = "insert"
-                            searchInput.forceActiveFocus()
+                            picker.mode = picker.mode === "insert" ? "normal" : "insert"
+                            if (picker.mode === "insert") searchInput.forceActiveFocus()
                         }
                     }
                 }
 
-                Pick {
-                    anchors.right: parent.right
-                    label: "view"
-                    opts: ["all", "folders"]
-                    cur: picker.viewMode === "all" ? 0 : 1
-                    onPicked: i => { if ((i === 1) !== (picker.viewMode === "folders")) picker.toggleMode() }
+                TextInput {
+                    id: searchInput
+                    z: 1
+                    anchors.left: prompt.right
+                    anchors.leftMargin: 10
+                    anchors.right: modeBadge.left
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.fg
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.fg
+                    font.family: picker.fSans
+                    font.pixelSize: 15
+                    clip: true
+                    readOnly: picker.mode === "normal"
+                    inputMethodHints: Qt.ImhNoPredictiveText
+
+                    onTextChanged: {
+                        picker.filterQuery = text.toLowerCase()
+                        picker.sel = 0
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: searchInput.text.length === 0
+                        text: "FILTER BY NAME..."
+                        color: picker.dim(0.4)
+                        font.family: picker.fMono
+                        font.pixelSize: 11
+                        font.letterSpacing: 1.5
+                    }
+
+                    cursorDelegate: Rectangle {
+                        width: picker.mode === "insert" ? 2 : 0
+                        color: Theme.accent
+                        visible: picker.mode === "insert"
+                    }
+
+                    Keys.onPressed: (event) => picker.handleKey(event)
                 }
-                Pick {
-                    anchors.right: parent.right
-                    label: "look"
-                    opts: picker.looks
-                    cur: picker.order.indexOf(picker.look)
-                    onPicked: i => picker.look = picker.order[i]
-                }
-                Row {
-                    anchors.right: parent.right
-                    spacing: 36
-                    Dial { size: 120; label: "dot · px"; from: 4; to: 32; value: picker.pitch; onMoved: v => picker.pitch = v }
-                    Dial { size: 120; label: "light · %"; from: 10; to: 100; step: 5; value: picker.bright; onMoved: v => picker.bright = v }
+
+                MouseArea {
+                    id: searchBoxHover
+                    z: 100
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: picker.mode === "normal"
+                    cursorShape: Qt.IBeamCursor
+                    onClicked: {
+                        picker.mode = "insert"
+                        searchInput.forceActiveFocus()
+                    }
                 }
             }
 
-            // strip: the selected circle is always in the centre, the ring stays put, circles slide under it
-            DotRing {
-                x: stage.width / 2 - width / 2
-                y: 850 - height / 2
-                width: win.size(0) + 36
-                height: width
-                n: 60
-                dot: 4
-                f: picker.displayedItems.length > 1 ? picker.sel / (picker.displayedItems.length - 1) : 0
+            // breadcrumb (folders view)
+            Row {
+                visible: picker.viewMode === "folders"
+                x: (stage.width - width) / 2
+                y: 212
+                spacing: 8
+                Repeater {
+                    model: picker.breadcrumb
+                    delegate: Row {
+                        id: crumb
+                        spacing: 8
+                        readonly property bool isLast: index === picker.breadcrumb.length - 1
+                        Text {
+                            text: modelData.label
+                            color: crumb.isLast || crumbHover.hovered ? Theme.fg : picker.dim(0.5)
+                            font.family: picker.fMono
+                            font.pixelSize: 11
+                            font.letterSpacing: 1
+                            HoverHandler { id: crumbHover; enabled: !crumb.isLast; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { enabled: !crumb.isLast; onTapped: picker.gotoPath(modelData.path) }
+                        }
+                        Text { visible: !crumb.isLast; text: "/"; color: picker.dim(0.3); font.family: picker.fMono; font.pixelSize: 11 }
+                    }
+                }
             }
+
+            // dot rules around the deck
+            Canvas {
+                id: ruleTop
+                x: 150; y: 246
+                width: stage.width - 300; height: 4
+                onPaint: picker.paintDots(ruleTop, 5, 0.4)
+                onWidthChanged: requestPaint()
+            }
+            Canvas {
+                id: ruleBottom
+                x: 150; y: 684
+                width: stage.width - 300; height: 4
+                onPaint: picker.paintDots(ruleBottom, 5, 0.4)
+                onWidthChanged: requestPaint()
+            }
+
+            // ── the deck ──
             Repeater {
                 model: picker.displayedItems
                 delegate: Item {
-                    id: th
+                    id: card
                     required property var modelData
                     required property int index
+                    readonly property real d: index - win.pos
+                    readonly property real ad: Math.abs(d)
                     readonly property bool isFolder: modelData.type === "folder"
                     readonly property var shot: isFolder ? modelData.preview : modelData
-                    readonly property real d: index - win.pos
+                    readonly property bool isSel: index === picker.sel
 
-                    visible: Math.abs(d) < 7.5
-                    x: stage.width / 2 + win.off(d) - 95
-                    y: 850 - 95
-                    width: 190
-                    height: 190
-                    scale: win.size(d) / 190
-                    opacity: 1 - Math.abs(d) * 0.12
+                    visible: ad < 4.6
+                    width: win.cardW
+                    height: win.cardH
+                    x: stage.width / 2 + win.offX(d) - width / 2
+                    y: win.deckY - height / 2
+                    z: 100 - ad * 10
+                    scale: win.cardScale(d)
+                    opacity: Math.max(0, 1 - ad * 0.2)
+                    transform: Rotation {
+                        origin.x: card.width / 2
+                        origin.y: card.height / 2
+                        axis { x: 0; y: 1; z: 0 }
+                        angle: win.angle(card.d)
+                    }
+
+                    Rectangle { anchors.fill: parent; color: Theme.bg }
 
                     Loader {
                         anchors.fill: parent
-                        active: th.visible && !!th.shot
-                        sourceComponent: Art {
-                            url: picker.fileUrl(th.shot.thumb)
-                            fallback: picker.fileUrl(th.shot.path)
-                            step: 6
+                        active: card.visible && !!card.shot
+                        sourceComponent: Image {
+                            property bool fb: false
+                            source: picker.fileUrl(fb ? card.shot.path : card.shot.thumb)
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(800, 500)
+                            asynchronous: true
+                            onStatusChanged: if (status === Image.Error && !fb) fb = true
                         }
                     }
-                    // folder: dimmed circle with the item count; also covers folders without any picture
+
+                    // side cards are dimmed
+                    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, Math.min(1, card.ad) * 0.45) }
+
+                    // folder: dark veil + name + count
                     Rectangle {
-                        visible: th.isFolder
+                        visible: card.isFolder
                         anchors.fill: parent
-                        radius: width / 2
-                        color: picker.fade(Theme.bg, th.shot ? 0.55 : 1)
-                        border.width: 1
-                        border.color: picker.dim(0.3)
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 6
-                            Dot { anchors.horizontalCenter: parent.horizontalCenter; text: picker.pad2(th.modelData.count || 0); font.pixelSize: 44 }
-                            Cap { anchors.horizontalCenter: parent.horizontalCenter; text: (th.modelData.count === 1 ? "item" : "items"); px: 11 }
+                        color: picker.fade(Theme.bg, card.shot ? 0.6 : 1)
+                    }
+                    Column {
+                        visible: card.isFolder
+                        anchors.centerIn: parent
+                        spacing: 10
+                        width: parent.width - 60
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: card.isFolder ? card.modelData.name.toUpperCase() : ""
+                            color: Theme.fg
+                            font.family: picker.fBold
+                            font.pixelSize: 30
+                            font.letterSpacing: 3
+                        }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 32; height: 2; color: Theme.accent }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: card.isFolder ? picker.pad2(card.modelData.count) + " ITEM" + (card.modelData.count === 1 ? "" : "S") : ""
+                            color: picker.dim(0.7)
+                            font.family: picker.fMono
+                            font.pixelSize: 13
+                            font.letterSpacing: 1
                         }
                     }
+
                     // live now
                     Rectangle {
-                        visible: !th.isFolder && th.modelData.path === picker.currentWall
-                        anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: th.index === picker.sel ? 36 : 22 }
-                        width: 10; height: 10; radius: 5
+                        visible: !card.isFolder && card.modelData.path === picker.currentWall
+                        x: 14; y: 14
+                        height: 24
+                        width: nowRow.width + 20
+                        radius: 12
+                        color: picker.fade(Theme.bg, 0.75)
+                        border.width: 1
+                        border.color: Theme.accent
+                        Row {
+                            id: nowRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: Theme.accent }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "NOW"
+                                color: Theme.fg
+                                font.family: picker.fMono
+                                font.pixelSize: 10
+                                font.letterSpacing: 1.5
+                            }
+                        }
+                    }
+
+                    // frame; the selected one gets a red foot
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "transparent"
+                        border.width: card.isSel ? 2 : 1
+                        border.color: picker.dim(card.isSel ? 1 : 0.3)
+                    }
+                    Rectangle {
+                        visible: card.isSel
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: 4
                         color: Theme.accent
                     }
+
                     TapHandler {
                         onTapped: {
                             picker.mode = "normal"
-                            if (th.index === picker.sel) picker.activateCurrent()
-                            else picker.sel = th.index
+                            if (card.isSel) picker.activateCurrent()
+                            else picker.sel = card.index
                             searchInput.forceActiveFocus()
                         }
                     }
@@ -854,14 +947,125 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                 }
             }
 
+            // ── info under the deck ──
+            Column {
+                x: (stage.width - width) / 2
+                y: 722
+                width: 1000
+                spacing: 8
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: picker.scanning && picker.displayedItems.length === 0 ? "SCANNING..."
+                        : picker.displayedItems.length === 0 ? (picker.filterQuery !== "" ? "NO MATCHES" : "EMPTY")
+                        : picker.selName.toUpperCase()
+                    color: Theme.fg
+                    font.family: picker.fBold
+                    font.pixelSize: 30
+                    font.letterSpacing: 3
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideMiddle
+                    text: !win.selItem ? "" : win.selItem.type === "folder"
+                        ? picker.pad2(win.selItem.count) + " items · enter to open"
+                        : win.selItem.relative
+                    color: picker.dim(0.45)
+                    font.family: picker.fMono
+                    font.pixelSize: 12
+                    font.letterSpacing: 1.2
+                }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    topPadding: 14
+                    spacing: 10
+                    Text {
+                        id: cnt
+                        text: picker.pad2(picker.displayedItems.length === 0 ? 0 : picker.sel + 1)
+                        color: Theme.fg
+                        font.family: picker.fDot
+                        font.weight: Font.Black
+                        font.pixelSize: 84
+                    }
+                    Text {
+                        anchors.baseline: cnt.baseline
+                        text: "/" + picker.pad2(picker.displayedItems.length)
+                        color: picker.dim(0.35)
+                        font.family: picker.fDot
+                        font.weight: Font.Black
+                        font.pixelSize: 34
+                    }
+                }
+            }
+
+            // ── pywal palette: click a color to copy its hex ──
+            Column {
+                visible: picker.palette.length > 0
+                x: (stage.width - width) / 2
+                y: 928
+                spacing: 8
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: picker.copied !== "" ? "COPIED  " + picker.copied.toUpperCase() : "PALETTE · CLICK A COLOR TO COPY"
+                    color: picker.copied !== "" ? Theme.accent : picker.dim(0.45)
+                    font.family: picker.fMono
+                    font.pixelSize: 10
+                    font.letterSpacing: 1.5
+                }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: picker.palette
+                        delegate: Item {
+                            id: sw
+                            required property string modelData
+                            width: 84
+                            height: 44
+                            Rectangle {
+                                width: parent.width
+                                height: 20
+                                radius: 10
+                                color: sw.modelData
+                                border.width: hov.hovered ? 2 : 1
+                                border.color: picker.dim(hov.hovered ? 0.9 : 0.25)
+                            }
+                            Text {
+                                y: 28
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: sw.modelData.toUpperCase()
+                                color: hov.hovered ? Theme.fg : picker.dim(0.5)
+                                font.family: picker.fMono
+                                font.pixelSize: 10
+                                font.letterSpacing: 1
+                            }
+                            HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: picker.copyHex(sw.modelData) }
+                        }
+                    }
+                }
+            }
+
+            // ── hints ──
             Row {
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 56 }
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 50 }
                 spacing: 34
                 Repeater {
                     model: picker.mode === "insert"
                         ? ["←→ browse", "↵ set", "esc normal"]
-                        : ["←→ browse", "↵ set", "i filter", "tab view", "c look", "↑↓ dot size", "shift ↑↓ light", "esc back"]
-                    Cap { required property string modelData; text: modelData }
+                        : ["←→ browse", "↵ set", "i filter", "tab view", "↑↓ jump 5", "esc back"]
+                    Text {
+                        required property string modelData
+                        text: modelData
+                        color: picker.dim(0.45)
+                        font.family: picker.fMono
+                        font.pixelSize: 10
+                        font.letterSpacing: 1
+                        font.capitalization: Font.AllUppercase
+                    }
                 }
             }
         }
