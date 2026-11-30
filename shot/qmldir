@@ -1,0 +1,11 @@
+singleton Shot 1.0 Shot.qml
+singleton Rec 1.0 Rec.qml
+ShotAim 1.0 ShotAim.qml
+ShotEditor 1.0 ShotEditor.qml
+Chip 1.0 Chip.qml
+Pill 1.0 Pill.qml
+Lb 1.0 Lb.qml
+Num 1.0 Num.qml
+Dots 1.0 Dots.qml
+Mark 1.0 Mark.qml
+Sep 1.0 Sep.qml
