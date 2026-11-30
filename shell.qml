@@ -101,7 +101,9 @@ ShellRoot {
 
     WallPicker { id: wallPicker }
 
-    Shot { id: shotTool }
+    // screenshots: Shot (the service + its IPC target "shot") is a singleton, only the two windows are created here
+    ShotAim {}
+    ShotEditor {}
 
     PowerMenu {
         opened: root.powerOpen
@@ -193,11 +195,5 @@ ShellRoot {
             root.panelOpen = false
         }
         function close(): void { root.calOpen = false }
-    }
-
-    IpcHandler {
-        target: "shot"
-        function open(): void  { shotTool.open() }
-        function close(): void { shotTool.close() }
     }
 }
