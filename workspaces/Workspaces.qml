@@ -17,11 +17,13 @@ Row {
 
     readonly property var activeWs: hmon ? hmon.activeWorkspace : null
     readonly property int offset: (activeWs && activeWs.id > 0) ? Math.floor((activeWs.id - 1) / 10) * 10 : 0
-    readonly property var list: [1,2,3,4,5,6,7,8,9,10].map(function(i) { return offset + i })
+    readonly property var list: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(i) { return offset + i })
 
     function find(id) {
         var l = Hyprland.workspaces.values
-        for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]
+        for (var i = 0; i < l.length; i++) {
+            if (l[i].id === id) return l[i]
+        }
         return null
     }
 
@@ -42,34 +44,34 @@ Row {
         delegate: Item {
             id: wsItem
             required property var modelData
+
             readonly property var obj: root.find(modelData)
             readonly property bool active: root.activeWs !== null && root.activeWs.id === modelData
             readonly property bool occupied: obj !== null && obj.toplevels.values.length > 0
 
-            width: root.rowHeight
-            height: root.rowHeight
+            // Dynamic pill dimensions
+            property real len: active ? 28 : 8
+            width: len
+            height: 8
 
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
-                color: wsItem.active ? root.colWhite : "transparent"
-                border.width: wsItem.active ? 0 : 1
-                border.color: wsItem.occupied ? root.colRed : root.colDim
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on border.color { ColorAnimation { duration: 150 } }
-            }
+                radius: 4
+                color: wsItem.active ? root.colWhite : (wsItem.occupied ? root.colRed : root.colDim)
 
-            Text {
-                anchors.centerIn: parent
-                text: String(wsItem.modelData)
-                color: wsItem.active ? root.colBlack : (wsItem.occupied ? root.colRed : root.colDim)
-                font.family: root.fontDot
-                font.pixelSize: 16
-                font.bold: true
+                // Smooth animations for width and color changes
+                Behavior on width {
+                    NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+                }
+                Behavior on color {
+                    ColorAnimation { duration: 150 }
+                }
             }
 
             MouseArea {
+                // Negative margins ensure the small dots remain easily clickable
                 anchors.fill: parent
+                anchors.margins: -6
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.switchTo(wsItem.modelData)
