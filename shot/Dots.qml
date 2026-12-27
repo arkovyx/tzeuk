@@ -1,10 +1,12 @@
 import QtQuick
 
 import "../themes"
+import "../palette"
 
 // dotted line: a row or column of dots, 8px pitch (a line 8px thick gives exactly one row)
 Image {
-    readonly property string hex: [Theme.fg.r, Theme.fg.g, Theme.fg.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("")
+    readonly property var pal: PaletteState.of("shot", Theme)
+    readonly property string hex: [pal.fg.r, pal.fg.g, pal.fg.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("")
     fillMode: Image.Tile
     horizontalAlignment: Image.AlignLeft
     verticalAlignment: Image.AlignTop

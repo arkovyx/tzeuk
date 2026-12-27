@@ -1,9 +1,11 @@
 import QtQuick
 
 import "../themes"
+import "../palette"
 
 // chip: selected / filled = white pill with dark text, otherwise dim text
 Rectangle {
+    readonly property var pal: PaletteState.of("shot", Theme)
     id: chip
 
     property alias text: lb.text
@@ -17,7 +19,7 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     radius: height / 2
-    color: selected || filled ? Theme.fg : "transparent"
+    color: selected || filled ? pal.fg : "transparent"
     Behavior on color { ColorAnimation { duration: 150 } }
 
     Text {
@@ -25,7 +27,7 @@ Rectangle {
         anchors.centerIn: parent
         font.family: Theme.fontMono
         font.pixelSize: chip.px
-        color: chip.selected || chip.filled ? Theme.bg : Theme.nText
+        color: chip.selected || chip.filled ? pal.bg : pal.nText
     }
     TapHandler { onTapped: chip.clicked() }
     HoverHandler { cursorShape: Qt.PointingHandCursor }

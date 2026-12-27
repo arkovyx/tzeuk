@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 
 import "../themes"
+import "../palette"
 
 // Screenshot editor (click the card after a shot): the screen almost dark, the shot in a frame with corner dots like the
 // viewfinder; tools as chips in a pill, inks as circles, sizes as dots. Marks live in the shot's pixels and are baked in
@@ -10,6 +11,7 @@ import "../themes"
 // if it was kept, so a saved shot is never changed), Ctrl+S = also save. P A R B T tool, 1-4 ink, [ ] size,
 // Ctrl+Z undo, Esc discards. The inks are content baked into the image, not UI: fixed colours.
 Scope {
+    readonly property var pal: PaletteState.of("shot", Theme)
     id: root
 
     readonly property int dur: 320
@@ -77,7 +79,7 @@ Scope {
         WlrLayershell.keyboardFocus: root.shot !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         WlrLayershell.namespace: "tzeuk-shot-edit"
 
-        Rectangle { anchors.fill: parent; color: root.fade(Theme.bg, 0.96); opacity: win.t }
+        Rectangle { anchors.fill: parent; color: root.fade(pal.bg, 0.96); opacity: win.t }
 
         Item {
             id: st
@@ -140,8 +142,8 @@ Scope {
                         font.pixelSize: root.w * 6
                         font.weight: Font.DemiBold
                         color: root.inks[root.ink]
-                        selectionColor: Theme.line
-                        cursorDelegate: Rectangle { width: 2 * root.dpr; color: Theme.accent }
+                        selectionColor: pal.line
+                        cursorDelegate: Rectangle { width: 2 * root.dpr; color: pal.accent }
                         onAccepted: root.commitWord()
                         Keys.onEscapePressed: { visible = false; st.forceActiveFocus() }
                     }
@@ -177,7 +179,7 @@ Scope {
                 }
 
                 // frame and corner dots, like the viewfinder
-                Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 1; border.color: Theme.line }
+                Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 1; border.color: pal.line }
                 Repeater {
                     model: 4
                     Rectangle {
@@ -187,14 +189,14 @@ Scope {
                         width: 12
                         height: 12
                         radius: 6
-                        color: Theme.fg
+                        color: pal.fg
                     }
                 }
                 Item {
                     y: -height - 18
                     width: parent.width
                     height: dims.height
-                    Lb { x: 2; anchors.bottom: parent.bottom; text: "edit · " + root.tools[root.tool]; color: Theme.fg }
+                    Lb { x: 2; anchors.bottom: parent.bottom; text: "edit · " + root.tools[root.tool]; color: pal.fg }
                     Row {
                         anchors.right: parent.right
                         anchors.rightMargin: 2
@@ -241,7 +243,7 @@ Scope {
                                 radius: 13
                                 color: "transparent"
                                 border.width: 1.5
-                                border.color: index === root.ink ? Theme.fg : "transparent"
+                                border.color: index === root.ink ? pal.fg : "transparent"
                             }
                             Rectangle {
                                 anchors.centerIn: parent
@@ -250,7 +252,7 @@ Scope {
                                 radius: 8
                                 color: modelData
                                 border.width: 1
-                                border.color: Theme.line
+                                border.color: pal.line
                             }
                             TapHandler { onTapped: root.ink = index }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -269,7 +271,7 @@ Scope {
                                 width: modelData + 4
                                 height: width
                                 radius: width / 2
-                                color: index === root.size ? Theme.fg : Theme.nText
+                                color: index === root.size ? pal.fg : pal.nText
                                 Behavior on color { ColorAnimation { duration: root.dur } }
                             }
                             TapHandler { onTapped: root.size = index }

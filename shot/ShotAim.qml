@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import "../themes"
 import "../glyphs" as G
 import "../wallpicker" as W
+import "../palette"
 
 // The screenshot viewfinder over the frozen frame (Shot.open), and what follows a shot.
 // Viewfinder: everything outside the selection dims, a dotted crosshair across the screen, the frame is a 1px line with
@@ -15,6 +16,7 @@ import "../wallpicker" as W
 // After the shot: the area flashes and a card slides in at the bottom right (longer while hovered): click the shot to
 // edit it (ShotEditor), "save" keeps it.
 Scope {
+    readonly property var pal: PaletteState.of("shot", Theme)
     id: root
 
     readonly property int dur: 320
@@ -100,7 +102,7 @@ Scope {
             Item {
                 anchors.fill: parent
                 opacity: aim.t
-                readonly property color c: root.fade(Theme.bg, root.sel.width > 0 ? 0.74 : 0.35)
+                readonly property color c: root.fade(pal.bg, root.sel.width > 0 ? 0.74 : 0.35)
                 readonly property rect r: root.sel.width > 0 ? root.sel : Qt.rect(0, 0, 0, 0)
                 Rectangle { width: parent.width; height: parent.r.y; color: parent.c }
                 Rectangle { y: parent.r.y + parent.r.height; width: parent.width; height: parent.height - y; color: parent.c }
@@ -122,7 +124,7 @@ Scope {
                 width: root.sel.width
                 height: root.sel.height
 
-                Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Theme.fg }
+                Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: pal.fg }
                 Repeater {
                     model: 2
                     Item {
@@ -141,7 +143,7 @@ Scope {
                         width: 12
                         height: 12
                         radius: 6
-                        color: Theme.fg
+                        color: pal.fg
                     }
                 }
 
@@ -159,9 +161,9 @@ Scope {
                             width: 10
                             height: 10
                             radius: 5
-                            color: Theme.accent
+                            color: pal.accent
                         }
-                        Lb { text: Shot.modes[Shot.mode]; color: Theme.fg }
+                        Lb { text: Shot.modes[Shot.mode]; color: pal.fg }
                     }
                     Row {
                         anchors.right: parent.right
@@ -210,7 +212,7 @@ Scope {
                     }
                 }
 
-                Rectangle { x: 6; y: 6; width: 168; height: 168; radius: 84; color: Theme.bg }
+                Rectangle { x: 6; y: 6; width: 168; height: 168; radius: 84; color: pal.bg }
                 Item {
                     x: 12
                     y: 12
@@ -227,7 +229,7 @@ Scope {
                         y: (6 - loupe.py) * loupe.zoom
                     }
                 }
-                Rectangle { x: 80; y: 80; width: 20; height: 20; radius: 10; color: "transparent"; border.width: 1.5; border.color: Theme.fg }
+                Rectangle { x: 80; y: 80; width: 20; height: 20; radius: 10; color: "transparent"; border.width: 1.5; border.color: pal.fg }
                 G.DotRing { width: 180; height: 180; n: 48; dot: 3 }
 
                 Pill {
@@ -244,7 +246,7 @@ Scope {
                         radius: 6
                         color: picker.hex
                         border.width: 1
-                        border.color: Theme.line
+                        border.color: pal.line
                     }
                     Lb { anchors.verticalCenter: parent.verticalCenter; text: picker.hex; px: 11 }
                 }
@@ -302,14 +304,14 @@ Scope {
                         width: dirTxt.width + 24
                         height: 36
                         radius: 18
-                        color: Theme.accent
+                        color: pal.accent
                         Text {
                             id: dirTxt
                             anchors.centerIn: parent
                             text: Shot.dirs[Shot.dirIdx]
                             font.family: Theme.fontMono
                             font.pixelSize: 11
-                            color: Theme.bg
+                            color: pal.bg
                         }
                         TapHandler { onTapped: Shot.dirIdx = (Shot.dirIdx + 1) % Shot.dirs.length }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -350,13 +352,13 @@ Scope {
             y: Shot.lastRect.y - o
             width: Shot.lastRect.width + o * 2
             height: Shot.lastRect.height + o * 2
-            color: Shot.lastRec ? "transparent" : root.fade(Theme.fg, 0.12)
+            color: Shot.lastRec ? "transparent" : root.fade(pal.fg, 0.12)
             border.width: 2
-            border.color: Shot.lastRec ? Theme.accent : Theme.fg
+            border.color: Shot.lastRec ? pal.accent : pal.fg
             layer.enabled: fired.visible && !Shot.lastRec
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor: Theme.fg
+                shadowColor: pal.fg
                 shadowBlur: 0.7
                 blurMax: 20
                 shadowHorizontalOffset: 0
@@ -374,9 +376,9 @@ Scope {
             width: 360
             height: col.height + 32
             radius: 40
-            color: Theme.surfaceHi
+            color: pal.surfaceHi
             border.width: 1
-            border.color: Theme.line
+            border.color: pal.line
 
             Column {
                 id: col
@@ -391,7 +393,7 @@ Scope {
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     layer.enabled: fired.visible
                     layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-                    Rectangle { anchors.fill: parent; color: Theme.line }
+                    Rectangle { anchors.fill: parent; color: pal.line }
                     Image {
                         anchors.fill: parent
                         source: Shot.last !== "" ? "file://" + Shot.last : ""
@@ -478,9 +480,9 @@ Scope {
                 width: 10
                 height: 10
                 radius: 5
-                color: Theme.accent
+                color: pal.accent
             }
-            Lb { anchors.verticalCenter: parent.verticalCenter; text: Shot.countWhat + " in"; color: Theme.fg }
+            Lb { anchors.verticalCenter: parent.verticalCenter; text: Shot.countWhat + " in"; color: pal.fg }
             Num { anchors.verticalCenter: parent.verticalCenter; text: Shot.countdown; font.pixelSize: 36 }
             Lb { anchors.verticalCenter: parent.verticalCenter; text: "run the shot command again to cancel"; px: 10 }
         }
