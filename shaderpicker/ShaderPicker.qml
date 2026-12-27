@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import "../themes"
 import "../glyphs"
 import "../wallpicker"
+import "../palette"
 
 // Shader picker in the wallpicker's style. Drop-in: same API as before (opened / closeRequested), same state file.
 // The desktop itself is the preview: browsing applies the shader live (debounced), ↵ keeps it, esc puts the old one back.
@@ -15,6 +16,7 @@ import "../wallpicker"
 // Keys (normal): ←→ ↑↓ h l j k browse · ↵ / space apply · p live preview on/off · i or / filter · g / G first / last · esc cancel
 // Keys (insert): type to filter · ←→ browse · ↵ apply · esc normal
 PanelWindow {
+    readonly property var pal: PaletteState.of("shaderpicker", Theme)
     id: win
 
     property bool opened: false
@@ -25,7 +27,7 @@ PanelWindow {
     readonly property string fDot:  Theme.fontDoto !== "" ? Theme.fontDoto : "monospace"
     readonly property string fMono: Theme.fontMono !== "" ? Theme.fontMono : "monospace"
     readonly property string fSans: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
-    function dim(a) { return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, a) }
+    function dim(a) { return Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, a) }
     function fade(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function pad2(n) { return String(n).padStart(2, "0") }
 
@@ -280,8 +282,8 @@ true
             width: parent.width
             height: 380
             gradient: Gradient {
-                GradientStop { position: 0; color: win.fade(Theme.bg, 0.85) }
-                GradientStop { position: 1; color: win.fade(Theme.bg, 0) }
+                GradientStop { position: 0; color: win.fade(pal.bg, 0.85) }
+                GradientStop { position: 1; color: win.fade(pal.bg, 0) }
             }
         }
         Rectangle {
@@ -289,8 +291,8 @@ true
             width: parent.width
             height: 460
             gradient: Gradient {
-                GradientStop { position: 0; color: win.fade(Theme.bg, 0) }
-                GradientStop { position: 1; color: win.fade(Theme.bg, 0.9) }
+                GradientStop { position: 0; color: win.fade(pal.bg, 0) }
+                GradientStop { position: 1; color: win.fade(pal.bg, 0.9) }
             }
         }
 
@@ -312,7 +314,7 @@ true
                 elide: Text.ElideRight
                 text: win.selItem ? (win.selItem.isNone ? "none" : win.pretty(win.selItem.name)) : ""
                 px: 14
-                color: Theme.fg
+                color: pal.fg
             }
             Cap {
                 topPadding: 10
@@ -346,7 +348,7 @@ true
                 radius: 21
                 color: "transparent"
                 border.width: 1
-                border.color: win.mode === "insert" ? Theme.fg
+                border.color: win.mode === "insert" ? pal.fg
                     : (searchBoxHover.containsMouse ? win.dim(0.55) : win.dim(0.25))
                 Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -356,7 +358,7 @@ true
                     anchors.leftMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
                     text: "/"
-                    color: Theme.accent
+                    color: pal.accent
                     font.family: win.fDot
                     font.weight: Font.Black
                     font.pixelSize: 20
@@ -370,16 +372,16 @@ true
                     anchors.verticalCenter: parent.verticalCenter
                     width: 76; height: 26; radius: 13
                     color: win.mode === "insert"
-                        ? (modeBadgeHover.containsMouse ? win.fade(Theme.accent, 0.15) : "transparent")
-                        : Theme.fg
+                        ? (modeBadgeHover.containsMouse ? win.fade(pal.accent, 0.15) : "transparent")
+                        : pal.fg
                     border.width: win.mode === "insert" ? 1 : 0
-                    border.color: Theme.accent
+                    border.color: pal.accent
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
                         anchors.centerIn: parent
                         text: win.mode === "insert" ? "INSERT" : "NORMAL"
-                        color: win.mode === "insert" ? Theme.accent : Theme.bg
+                        color: win.mode === "insert" ? pal.accent : pal.bg
                         font.family: win.fMono
                         font.pixelSize: 10
                         font.letterSpacing: 1
@@ -404,9 +406,9 @@ true
                     anchors.right: modeBadge.left
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.fg
-                    selectionColor: Theme.accent
-                    selectedTextColor: Theme.fg
+                    color: pal.fg
+                    selectionColor: pal.accent
+                    selectedTextColor: pal.fg
                     font.family: win.fSans
                     font.pixelSize: 15
                     clip: true
@@ -430,7 +432,7 @@ true
 
                     cursorDelegate: Rectangle {
                         width: win.mode === "insert" ? 2 : 0
-                        color: Theme.accent
+                        color: pal.accent
                         visible: win.mode === "insert"
                     }
 
@@ -494,7 +496,7 @@ true
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: win.fade(Theme.bg, th.modelData.isNone ? 1 : 0.55)
+                    color: win.fade(pal.bg, th.modelData.isNone ? 1 : 0.55)
                     border.width: 1
                     border.color: win.dim(0.3)
                     Dot {
@@ -508,7 +510,7 @@ true
                     visible: th.modelData.state === win.current
                     anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: th.index === win.sel ? 36 : 22 }
                     width: 10; height: 10; radius: 5
-                    color: Theme.accent
+                    color: pal.accent
                 }
                 TapHandler {
                     onTapped: {

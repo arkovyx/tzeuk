@@ -3,8 +3,10 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import "../themes"
+import "../palette"
 
 PanelWindow {
+    readonly property var pal: PaletteState.of("shaderpicker", Theme)
     id: win
     required property var modelData
     screen: modelData
@@ -57,7 +59,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.bg
+        color: pal.bg
     }
 
     Image {
@@ -95,9 +97,9 @@ PanelWindow {
             return Qt.vector2d(1, imgAspect / scrAspect)
         }
         property vector2d cropB: cropA
-        property vector4d lo: Qt.vector4d(Theme.bg.r, Theme.bg.g, Theme.bg.b, 1.0)
-        property vector4d hi: Qt.vector4d(Theme.accent.r, Theme.accent.g, Theme.accent.b, 1.0)
-        property vector4d bg: Qt.vector4d(Theme.bg.r, Theme.bg.g, Theme.bg.b, 1.0)
+        property vector4d lo: Qt.vector4d(pal.bg.r, pal.bg.g, pal.bg.b, 1.0)
+        property vector4d hi: Qt.vector4d(pal.accent.r, pal.accent.g, pal.accent.b, 1.0)
+        property vector4d bg: Qt.vector4d(pal.bg.r, pal.bg.g, pal.bg.b, 1.0)
         property real pitch: 12
         property real dots: 1.0
         property real mono: 0.0
