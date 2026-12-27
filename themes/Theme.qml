@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "../palette"
 
 Singleton {
     id: root
@@ -50,11 +51,11 @@ Singleton {
         }
     }
 
-    // ═══ CORE PALETTE ═══
-    readonly property color bg: wal.special.background
-    readonly property color fg: wal.special.foreground
-    readonly property color accent: wal.colors.color1
-    readonly property color err: wal.colors.color1
+    // ═══ CORE PALETTE (global overrides apply here) ═══
+    readonly property color bg: PaletteState.pick("global", "bg", wal.special.background)
+    readonly property color fg: PaletteState.pick("global", "fg", wal.special.foreground)
+    readonly property color accent: PaletteState.pick("global", "accent", wal.colors.color1)
+    readonly property color err: PaletteState.pick("global", "err", wal.colors.color1)
     readonly property color surfaceHi: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
     readonly property color line: Qt.rgba(fg.r, fg.g, fg.b, 0.20)
     readonly property color dim: Qt.rgba(fg.r, fg.g, fg.b, 0.50)
@@ -67,33 +68,33 @@ Singleton {
     readonly property color nDim: line
     readonly property color nSurface: surfaceHi
 
-    // ═══ M3 aliases ═══
-    readonly property color m3Primary: wal.colors.color1
-    readonly property color m3OnPrimary: wal.special.background
+    // ═══ M3 aliases (follow the core colors) ═══
+    readonly property color m3Primary: accent
+    readonly property color m3OnPrimary: bg
     readonly property color m3PrimaryContainer: wal.colors.color8
-    readonly property color m3OnPrimaryContainer: wal.special.foreground
+    readonly property color m3OnPrimaryContainer: fg
     readonly property color m3Secondary: wal.colors.color4
-    readonly property color m3OnSecondary: wal.special.background
+    readonly property color m3OnSecondary: bg
     readonly property color m3SecondaryContainer: wal.colors.color8
-    readonly property color m3OnSecondaryContainer: wal.special.foreground
+    readonly property color m3OnSecondaryContainer: fg
     readonly property color m3Tertiary: wal.colors.color5
-    readonly property color m3OnTertiary: wal.special.background
+    readonly property color m3OnTertiary: bg
     readonly property color m3TertiaryContainer: wal.colors.color8
-    readonly property color m3OnTertiaryContainer: wal.special.foreground
-    readonly property color m3Surface: wal.special.background
-    readonly property color m3SurfaceLowest: wal.special.background
+    readonly property color m3OnTertiaryContainer: fg
+    readonly property color m3Surface: bg
+    readonly property color m3SurfaceLowest: bg
     readonly property color m3SurfaceLow: wal.colors.color8
     readonly property color m3SurfaceContainer: wal.colors.color8
     readonly property color m3SurfaceHigh: wal.colors.color8
     readonly property color m3SurfaceHighest: wal.colors.color8
-    readonly property color m3OnSurface: wal.special.foreground
+    readonly property color m3OnSurface: fg
     readonly property color m3OnSurfaceVariant: wal.colors.color7
     readonly property color m3Outline: wal.colors.color8
     readonly property color m3OutlineVariant: wal.colors.color8
-    readonly property color m3Err: wal.colors.color1
-    readonly property color m3OnErr: wal.special.background
+    readonly property color m3Err: err
+    readonly property color m3OnErr: bg
 
-    // ═══ ANSI palette direct access ═══
+    // ═══ ANSI palette direct access (raw wal, untouched) ═══
     readonly property color ansi0: wal.colors.color0
     readonly property color ansi1: wal.colors.color1
     readonly property color ansi2: wal.colors.color2
@@ -135,9 +136,9 @@ Singleton {
 
     readonly property color bright: fg
     readonly property color ink: bg
-    readonly property color warn: wal.colors.color3
-    readonly property color live: accent
-    readonly property color mute: dim
+    readonly property color warn: PaletteState.pick("global", "warn", wal.colors.color3)
+    readonly property color live: PaletteState.pick("global", "live", accent)
+    readonly property color mute: PaletteState.pick("global", "mute", dim)
     readonly property color fill: surfaceHi
     readonly property color fillFg: fg
 
