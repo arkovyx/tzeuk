@@ -1,11 +1,13 @@
 import QtQuick
 
 import "../themes"
+import "../palette"
 
 // Preview: picture as a dot matrix (look 0), gray photo (1), color photo (2) or color dots (3), see shaders/wall.frag.
 // Two images: the one on screen and the incoming one. When the new one is loaded a wave runs from `origin`,
 // then they swap roles and the old one is unloaded. Empty path = transparent.
 Item {
+    readonly property var pal: PaletteState.of("wallpicker", Theme)
     id: root
 
     property string path
@@ -15,7 +17,7 @@ Item {
     property point origin: Qt.point(width / 2, height / 2)
     property bool animate: true
     readonly property bool opaque: fx.hasA > 0 && !run.running
-    readonly property bool light: Theme.bg.hslLightness > Theme.fg.hslLightness
+    readonly property bool light: pal.bg.hslLightness > pal.fg.hslLightness
 
     property bool flip: false
     readonly property Image cur: flip ? ib : ia
@@ -83,9 +85,9 @@ Item {
         readonly property size cropB: root.crop(root.next)
         readonly property real hasA: root.cur.status === Image.Ready ? 1 : 0
         readonly property real hasB: root.next.status === Image.Ready ? 1 : 0
-        readonly property color lo: root.light ? Theme.fg : Theme.bg
-        readonly property color hi: root.light ? Theme.bg : Theme.fg
-        readonly property color bg: Theme.bg
+        readonly property color lo: root.light ? pal.fg : pal.bg
+        readonly property color hi: root.light ? pal.bg : pal.fg
+        readonly property color bg: pal.bg
         readonly property real pitch: root.pitch
         readonly property real bright: root.bright
         property real dots: root.look === 0 || root.look === 3 ? 1 : 0

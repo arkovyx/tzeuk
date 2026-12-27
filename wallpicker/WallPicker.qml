@@ -5,6 +5,7 @@ import Quickshell.Wayland
 
 import "../themes"
 import "../glyphs"
+import "../palette"
 
 // Wallpaper picker, 3D card deck: tzeuk functionality (ALL / FOLDERS views, breadcrumb, filter with normal/insert modes,
 // thumb cache, awww/swww/hyprpaper apply + tzk-theme, IPC "wallpaper") on a tilted card carousel. The selected card faces
@@ -15,6 +16,7 @@ import "../glyphs"
 // Keys (insert): type to filter · ←→ browse · ↵ set · esc normal
 // Mouse: wheel browses, click a card selects it, click the selected one sets it.
 Scope {
+    readonly property var pal: PaletteState.of("wallpicker", Theme)
     id: picker
     property bool shown: false
     property string mode: "normal"      // "normal" | "insert"
@@ -26,7 +28,7 @@ Scope {
     readonly property string fSans: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
     readonly property string fBold: Theme.fontBold !== "" ? Theme.fontBold : "sans-serif"
 
-    function dim(a) { return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, a) }
+    function dim(a) { return Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, a) }
     function fade(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function pad2(n) { return String(n).padStart(2, "0") }
     function fileUrl(p) { return p ? "file://" + String(p).split("/").map(encodeURIComponent).join("/") : "" }
@@ -514,7 +516,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
     function paintDots(canvas, gap, alpha) {
         const ctx = canvas.getContext("2d")
         ctx.reset()
-        ctx.fillStyle = "rgba(" + Math.round(Theme.fg.r * 255) + "," + Math.round(Theme.fg.g * 255) + "," + Math.round(Theme.fg.b * 255) + "," + alpha + ")"
+        ctx.fillStyle = "rgba(" + Math.round(pal.fg.r * 255) + "," + Math.round(pal.fg.g * 255) + "," + Math.round(pal.fg.b * 255) + "," + alpha + ")"
         for (let y = gap / 2; y < canvas.height; y += gap)
             for (let x = gap / 2; x < canvas.width; x += gap) {
                 ctx.beginPath()
@@ -565,7 +567,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
             transformOrigin: Item.TopLeft
             opacity: win.t
 
-            Rectangle { anchors.fill: parent; color: Theme.bg }
+            Rectangle { anchors.fill: parent; color: pal.bg }
 
             // the selected wallpaper, very faint, as the room the deck stands in
             Image {
@@ -576,7 +578,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                 asynchronous: true
                 opacity: 0.22
             }
-            Rectangle { anchors.fill: parent; color: picker.fade(Theme.bg, 0.45) }
+            Rectangle { anchors.fill: parent; color: picker.fade(pal.bg, 0.45) }
 
             // wheel browses; click on empty space puts focus back on the filter input
             MouseArea {
@@ -603,7 +605,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
                     text: "WALLPICKER"
-                    color: Theme.fg
+                    color: pal.fg
                     font.family: picker.fDot
                     font.weight: Font.Black
                     font.pixelSize: 54
@@ -617,14 +619,14 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
 
                     Rectangle {
                         width: 92; height: 28; radius: 14
-                        color: viewHover.containsMouse ? picker.fade(Theme.accent, 0.15) : "transparent"
-                        border.color: Theme.accent
+                        color: viewHover.containsMouse ? picker.fade(pal.accent, 0.15) : "transparent"
+                        border.color: pal.accent
                         border.width: viewHover.containsMouse ? 2 : 1
                         Behavior on border.width { NumberAnimation { duration: 120 } }
                         Text {
                             anchors.centerIn: parent
                             text: picker.viewMode === "all" ? "ALL" : "FOLDERS"
-                            color: Theme.accent
+                            color: pal.accent
                             font.family: picker.fMono
                             font.pixelSize: 11
                             font.letterSpacing: 1.5
@@ -640,7 +642,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: picker.pad2(picker.displayedItems.length)
-                        color: Theme.fg
+                        color: pal.fg
                         font.family: picker.fDot
                         font.weight: Font.Black
                         font.pixelSize: 28
@@ -648,7 +650,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 9; height: 9; radius: 5
-                        color: Theme.accent
+                        color: pal.accent
                         SequentialAnimation on opacity {
                             running: win.visible
                             loops: Animation.Infinite
@@ -669,7 +671,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                 radius: 21
                 color: "transparent"
                 border.width: 1
-                border.color: picker.mode === "insert" ? Theme.fg
+                border.color: picker.mode === "insert" ? pal.fg
                     : (searchBoxHover.containsMouse ? picker.dim(0.55) : picker.dim(0.25))
                 Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -679,7 +681,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     anchors.leftMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
                     text: "/"
-                    color: Theme.accent
+                    color: pal.accent
                     font.family: picker.fDot
                     font.weight: Font.Black
                     font.pixelSize: 20
@@ -693,16 +695,16 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 76; height: 26; radius: 13
                     color: picker.mode === "insert"
-                        ? (modeBadgeHover.containsMouse ? picker.fade(Theme.accent, 0.15) : "transparent")
-                        : Theme.fg
+                        ? (modeBadgeHover.containsMouse ? picker.fade(pal.accent, 0.15) : "transparent")
+                        : pal.fg
                     border.width: picker.mode === "insert" ? 1 : 0
-                    border.color: Theme.accent
+                    border.color: pal.accent
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
                         anchors.centerIn: parent
                         text: picker.mode === "insert" ? "INSERT" : "NORMAL"
-                        color: picker.mode === "insert" ? Theme.accent : Theme.bg
+                        color: picker.mode === "insert" ? pal.accent : pal.bg
                         font.family: picker.fMono
                         font.pixelSize: 10
                         font.letterSpacing: 1
@@ -727,9 +729,9 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     anchors.right: modeBadge.left
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.fg
-                    selectionColor: Theme.accent
-                    selectedTextColor: Theme.fg
+                    color: pal.fg
+                    selectionColor: pal.accent
+                    selectedTextColor: pal.fg
                     font.family: picker.fSans
                     font.pixelSize: 15
                     clip: true
@@ -753,7 +755,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
 
                     cursorDelegate: Rectangle {
                         width: picker.mode === "insert" ? 2 : 0
-                        color: Theme.accent
+                        color: pal.accent
                         visible: picker.mode === "insert"
                     }
 
@@ -788,7 +790,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                         readonly property bool isLast: index === picker.breadcrumb.length - 1
                         Text {
                             text: modelData.label
-                            color: crumb.isLast || crumbHover.hovered ? Theme.fg : picker.dim(0.5)
+                            color: crumb.isLast || crumbHover.hovered ? pal.fg : picker.dim(0.5)
                             font.family: picker.fMono
                             font.pixelSize: 11
                             font.letterSpacing: 1
@@ -844,7 +846,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                         angle: win.angle(card.d)
                     }
 
-                    Rectangle { anchors.fill: parent; color: Theme.bg }
+                    Rectangle { anchors.fill: parent; color: pal.bg }
 
                     Loader {
                         anchors.fill: parent
@@ -866,7 +868,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     Rectangle {
                         visible: card.isFolder
                         anchors.fill: parent
-                        color: picker.fade(Theme.bg, card.shot ? 0.6 : 1)
+                        color: picker.fade(pal.bg, card.shot ? 0.6 : 1)
                     }
                     Column {
                         visible: card.isFolder
@@ -879,12 +881,12 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                             text: card.isFolder ? card.modelData.name.toUpperCase() : ""
-                            color: Theme.fg
+                            color: pal.fg
                             font.family: picker.fBold
                             font.pixelSize: 30
                             font.letterSpacing: 3
                         }
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 32; height: 2; color: Theme.accent }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 32; height: 2; color: pal.accent }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: card.isFolder ? picker.pad2(card.modelData.count) + " ITEM" + (card.modelData.count === 1 ? "" : "S") : ""
@@ -902,18 +904,18 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                         height: 24
                         width: nowRow.width + 20
                         radius: 12
-                        color: picker.fade(Theme.bg, 0.75)
+                        color: picker.fade(pal.bg, 0.75)
                         border.width: 1
-                        border.color: Theme.accent
+                        border.color: pal.accent
                         Row {
                             id: nowRow
                             anchors.centerIn: parent
                             spacing: 6
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: Theme.accent }
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: pal.accent }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "NOW"
-                                color: Theme.fg
+                                color: pal.fg
                                 font.family: picker.fMono
                                 font.pixelSize: 10
                                 font.letterSpacing: 1.5
@@ -932,7 +934,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                         visible: card.isSel
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                         height: 4
-                        color: Theme.accent
+                        color: pal.accent
                     }
 
                     TapHandler {
@@ -961,7 +963,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     text: picker.scanning && picker.displayedItems.length === 0 ? "SCANNING..."
                         : picker.displayedItems.length === 0 ? (picker.filterQuery !== "" ? "NO MATCHES" : "EMPTY")
                         : picker.selName.toUpperCase()
-                    color: Theme.fg
+                    color: pal.fg
                     font.family: picker.fBold
                     font.pixelSize: 30
                     font.letterSpacing: 3
@@ -985,7 +987,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                     Text {
                         id: cnt
                         text: picker.pad2(picker.displayedItems.length === 0 ? 0 : picker.sel + 1)
-                        color: Theme.fg
+                        color: pal.fg
                         font.family: picker.fDot
                         font.weight: Font.Black
                         font.pixelSize: 84
@@ -1010,7 +1012,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: picker.copied !== "" ? "COPIED  " + picker.copied.toUpperCase() : "PALETTE · CLICK A COLOR TO COPY"
-                    color: picker.copied !== "" ? Theme.accent : picker.dim(0.45)
+                    color: picker.copied !== "" ? pal.accent : picker.dim(0.45)
                     font.family: picker.fMono
                     font.pixelSize: 10
                     font.letterSpacing: 1.5
@@ -1037,7 +1039,7 @@ tzk-theme "$WALL" 2>/dev/null || echo "tzk-theme FAILED"
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: sw.modelData.toUpperCase()
-                                color: hov.hovered ? Theme.fg : picker.dim(0.5)
+                                color: hov.hovered ? pal.fg : picker.dim(0.5)
                                 font.family: picker.fMono
                                 font.pixelSize: 10
                                 font.letterSpacing: 1
