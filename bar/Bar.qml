@@ -7,8 +7,10 @@ import Quickshell.Services.Pipewire
 import "../services"
 import "../workspaces"
 import "../themes"
+import "../palette"
 
 PanelWindow {
+    readonly property var pal: PaletteState.of("bar", Theme)
     id: bar
     required property var modelData
     screen: modelData
@@ -26,11 +28,11 @@ PanelWindow {
     readonly property string fGroteskStr: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
 
     // ═══ dynamic palette ═══
-    readonly property color nBlack: Theme.bg
-    readonly property color nWhite: Theme.fg
-    readonly property color nRed: Theme.accent
-    readonly property color nDim: Theme.line
-    readonly property color nSurface: Theme.surfaceHi
+    readonly property color nBlack: pal.bg
+    readonly property color nWhite: pal.fg
+    readonly property color nRed: pal.accent
+    readonly property color nDim: pal.line
+    readonly property color nSurface: pal.surfaceHi
 
     readonly property var hmon: Hyprland.monitorFor(modelData)
     readonly property var audio: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
