@@ -4,20 +4,22 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../themes"
+import "../palette"
 
 PanelWindow {
+    readonly property var pal: PaletteState.of("glyphs", Theme)
     id: win
     property bool opened: false
     signal closeRequested()
 
     // ═══ pywal-driven palette ═══
-    readonly property color cBlack: Theme.bg
-    readonly property color cWhite: Theme.fg
-    readonly property color cRed:   Theme.accent
-    readonly property color cS1:    Theme.s1
-    readonly property color cS2:    Theme.s2
-    readonly property color cS3:    Theme.s3
-    function dim(a) { return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, a) }
+    readonly property color cBlack: pal.bg
+    readonly property color cWhite: pal.fg
+    readonly property color cRed:   pal.accent
+    readonly property color cS1:    pal.s1
+    readonly property color cS2:    pal.s2
+    readonly property color cS3:    pal.s3
+    function dim(a) { return Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, a) }
     function cp(c) { c -= 0x10000; return String.fromCharCode(0xD800 + (c >> 10), 0xDC00 + (c & 0x3FF)) }
     function pad2(n) { return String(n).padStart(2, "0") }
 
@@ -466,7 +468,7 @@ PanelWindow {
     function paintDots(canvas, gap, alpha) {
         var ctx = canvas.getContext("2d")
         ctx.reset()
-        ctx.fillStyle = Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, alpha)
+        ctx.fillStyle = Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, alpha)
         for (var y = gap / 2; y < canvas.height; y += gap)
             for (var x = gap / 2; x < canvas.width; x += gap) {
                 ctx.beginPath()
@@ -504,7 +506,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.70)
+        color: Qt.rgba(pal.bg.r, pal.bg.g, pal.bg.b, 0.70)
         MouseArea { anchors.fill: parent; onClicked: win.closeRequested() }
     }
 
