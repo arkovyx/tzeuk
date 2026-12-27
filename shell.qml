@@ -16,6 +16,8 @@ import "timerandalarms"
 import "shaderpicker"
 import "cal"
 import "shot"
+import "overview"
+import "palette"
 
 ShellRoot {
     id: root
@@ -30,6 +32,8 @@ ShellRoot {
     property bool mediaOpen: false
     property bool clockOpen: false
     property bool shaderOpen: false
+    property bool overviewOpen: false
+    property bool paletteOpen: false
 
     PwObjectTracker { objects: Pipewire.nodes.values }
 
@@ -101,7 +105,6 @@ ShellRoot {
 
     WallPicker { id: wallPicker }
 
-    // screenshots: Shot (the service + its IPC target "shot") is a singleton, only the two windows are created here
     ShotAim {}
     ShotEditor {}
 
@@ -113,6 +116,16 @@ ShellRoot {
     MediaPopup {
         opened: root.mediaOpen
         onCloseRequested: root.mediaOpen = false
+    }
+
+    Overview {
+        opened: root.overviewOpen
+        onCloseRequested: root.overviewOpen = false
+    }
+
+    PalettePicker {
+        opened: root.paletteOpen
+        onCloseRequested: root.paletteOpen = false
     }
 
     Variants {
@@ -195,5 +208,19 @@ ShellRoot {
             root.panelOpen = false
         }
         function close(): void { root.calOpen = false }
+    }
+
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { root.overviewOpen = !root.overviewOpen }
+        function open(): void   { root.overviewOpen = true }
+        function close(): void  { root.overviewOpen = false }
+    }
+
+    IpcHandler {
+        target: "palette"
+        function toggle(): void { root.paletteOpen = !root.paletteOpen }
+        function open(): void   { root.paletteOpen = true }
+        function close(): void  { root.paletteOpen = false }
     }
 }
