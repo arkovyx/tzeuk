@@ -5,8 +5,10 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 
 import "../themes"
+import "../palette"
 
 PanelWindow {
+    readonly property var pal: PaletteState.of("panel", Theme)
     id: win
     property bool opened: false
     property bool grabActive: false
@@ -28,12 +30,12 @@ PanelWindow {
     readonly property string fSans: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
 
     // ═══ dynamic palette ═══
-    readonly property color nBlack: Theme.bg
-    readonly property color nWhite: Theme.fg
-    readonly property color nRed: Theme.accent
-    readonly property color nDim: Theme.line
-    readonly property color nSurface: Theme.surfaceHi
-    readonly property color nText: Theme.nText
+    readonly property color nBlack: pal.bg
+    readonly property color nWhite: pal.fg
+    readonly property color nRed: pal.accent
+    readonly property color nDim: pal.line
+    readonly property color nSurface: pal.surfaceHi
+    readonly property color nText: pal.nText
 
     onOpenedChanged: {
         if (opened) grabDelay.start()
@@ -59,7 +61,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.bg
+        color: pal.bg
         opacity: win.opened ? 0.5 : 0.0
         Behavior on opacity { NumberAnimation { duration: 200 } }
     }
@@ -85,7 +87,7 @@ PanelWindow {
         Canvas {
             anchors.fill: parent
             opacity: 0.03
-            property color dotColor: Theme.fg
+            property color dotColor: pal.fg
             onDotColorChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d")
