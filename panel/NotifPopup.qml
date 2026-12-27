@@ -4,8 +4,10 @@ import Quickshell
 import Quickshell.Wayland
 import "../services"
 import "../themes"
+import "../palette"
 
 PanelWindow {
+    readonly property var pal: PaletteState.of("notifs", Theme)
     id: win
     property bool suppressed: false
 
@@ -13,12 +15,12 @@ PanelWindow {
     readonly property string fMono: Theme.fontMono !== "" ? Theme.fontMono : "monospace"
     readonly property string fSans: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
 
-    readonly property color nBlack: Theme.bg
-    readonly property color nWhite: Theme.fg
-    readonly property color nRed: Theme.accent
-    readonly property color nDim: Theme.line
-    readonly property color nSurface: Theme.surfaceHi
-    readonly property color nText: Theme.nText
+    readonly property color nBlack: pal.bg
+    readonly property color nWhite: pal.fg
+    readonly property color nRed: pal.accent
+    readonly property color nDim: pal.line
+    readonly property color nSurface: pal.surfaceHi
+    readonly property color nText: pal.nText
 
     visible: Notifs.popups.length > 0 && !suppressed
     anchors { top: true; right: true }
