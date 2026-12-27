@@ -5,6 +5,7 @@ import Quickshell.Wayland
 
 import "../themes"
 import "../glyphs"
+import "../palette"
 
 // Calendar + focus timer (ported from glyph Cal.qml). Drops down from the top bar, centered.
 //   month grid 7x6 (Mon first, today = filled circle), arrows / ←→ change month, click month title = back to today
@@ -13,6 +14,7 @@ import "../glyphs"
 //   Esc or click outside = close.
 // Driven by shell.qml: opened / screen / closeRequested(), opened by the bar clock (togglePanel "cal") or IPC.
 Scope {
+    readonly property var pal: PaletteState.of("calendar", Theme)
     id: cal
 
     property bool opened: false
@@ -33,7 +35,7 @@ Scope {
     // ── look ──
     readonly property string fDot:  Theme.fontDoto !== "" ? Theme.fontDoto : "monospace"
     readonly property string fMono: Theme.fontMono !== "" ? Theme.fontMono : "monospace"
-    function dim(a) { return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, a) }
+    function dim(a) { return Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, a) }
 
     // ── calendar state ──
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -121,7 +123,7 @@ Scope {
             height: col.height + 48
             opacity: win.t
             radius: 28
-            color: Theme.bg
+            color: pal.bg
             border.width: 1
             border.color: cal.dim(0.25)
             focus: true
@@ -155,7 +157,7 @@ Scope {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: cal.en.standaloneMonthName(cal.month.getMonth(), Locale.ShortFormat)
-                            color: Theme.fg
+                            color: pal.fg
                             font { family: cal.fDot; pixelSize: 40; weight: Font.Black; variableAxes: ({ "ROND": 100, "wght": 900 }) }
                         }
                         Text {
@@ -208,16 +210,16 @@ Scope {
                                 anchors.centerIn: parent
                                 visible: day.today
                                 width: 32; height: 32; radius: 16
-                                color: Theme.fg
+                                color: pal.fg
                             }
                             Text {
                                 anchors.centerIn: parent
                                 text: day.d.getDate()
                                 font { family: cal.fMono; pixelSize: 13 }
-                                color: day.today ? Theme.bg
+                                color: day.today ? pal.bg
                                     : !day.own ? cal.dim(0.25)
                                     : day.index % 7 > 4 ? cal.dim(0.55)
-                                    : Theme.fg
+                                    : pal.fg
                             }
                         }
                     }
@@ -240,13 +242,13 @@ Scope {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: cal.mmss(cal.pomLeft)
-                                color: Theme.fg
+                                color: pal.fg
                                 font { family: cal.fDot; pixelSize: 30; weight: Font.Black; variableAxes: ({ "ROND": 100, "wght": 900 }) }
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: cal.pomRun ? "focus" : cal.pomPause ? "paused" : "ready"
-                                color: cal.pomRun ? Theme.fg : cal.dim(0.5)
+                                color: cal.pomRun ? pal.fg : cal.dim(0.5)
                                 font { family: cal.fMono; pixelSize: 10; letterSpacing: 10 * 0.14; capitalization: Font.AllUppercase }
                             }
                         }
@@ -270,11 +272,11 @@ Scope {
                                     required property int modelData
                                     readonly property bool on: cal.pomMin === modelData
                                     width: 38; height: 38; radius: 19
-                                    color: on ? Theme.fg : chipHov.hovered ? cal.dim(0.18) : cal.dim(0.10)
+                                    color: on ? pal.fg : chipHov.hovered ? cal.dim(0.18) : cal.dim(0.10)
                                     Text {
                                         anchors.centerIn: parent
                                         text: chip.modelData
-                                        color: chip.on ? Theme.bg : Theme.fg
+                                        color: chip.on ? pal.bg : pal.fg
                                         font { family: cal.fMono; pixelSize: 12 }
                                     }
                                     HoverHandler { id: chipHov; cursorShape: Qt.PointingHandCursor }
@@ -286,7 +288,7 @@ Scope {
                             spacing: 10
                             Rectangle {
                                 width: 118; height: 40; radius: 20
-                                color: cal.pomRun ? cal.dim(0.10) : Theme.fg
+                                color: cal.pomRun ? cal.dim(0.10) : pal.fg
                                 Row {
                                     anchors.centerIn: parent
                                     spacing: 8
@@ -296,12 +298,12 @@ Scope {
                                         color: "transparent"
                                         hoverable: false
                                         kind: cal.pomRun ? "pause" : "play"
-                                        ink: cal.pomRun ? Theme.fg : Theme.bg
+                                        ink: cal.pomRun ? pal.fg : pal.bg
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: cal.pomRun ? "pause" : cal.pomPause ? "resume" : "start"
-                                        color: cal.pomRun ? Theme.fg : Theme.bg
+                                        color: cal.pomRun ? pal.fg : pal.bg
                                         font { family: cal.fMono; pixelSize: 12; letterSpacing: 12 * 0.14; capitalization: Font.AllUppercase }
                                     }
                                 }
