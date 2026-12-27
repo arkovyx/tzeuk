@@ -5,8 +5,10 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../themes"
+import "../palette"
 
 Scope {
+    readonly property var pal: PaletteState.of("launcher", Theme)
     id: root
 
     property bool shown: false
@@ -21,10 +23,10 @@ Scope {
     readonly property int pad: 20
 
     // ═══ pywal-driven palette ═══
-    readonly property color cBlack: Theme.bg
-    readonly property color cWhite: Theme.fg
-    readonly property color cRed: Theme.accent
-    function dim(a) { return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, a) }
+    readonly property color cBlack: pal.bg
+    readonly property color cWhite: pal.fg
+    readonly property color cRed: pal.accent
+    function dim(a) { return Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, a) }
     function pad2(n) { return String(n).padStart(2, "0") }
 
     readonly property string fDot:  Theme.fontDoto  !== "" ? Theme.fontDoto  : "monospace"
@@ -223,7 +225,7 @@ Scope {
     function paintDots(canvas, gap, alpha) {
         const ctx = canvas.getContext("2d")
         ctx.reset()
-        ctx.fillStyle = Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, alpha)
+        ctx.fillStyle = Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, alpha)
         for (let y = gap / 2; y < canvas.height; y += gap)
             for (let x = gap / 2; x < canvas.width; x += gap) {
                 ctx.beginPath()
@@ -493,7 +495,7 @@ Scope {
                             Text {
                                 visible: row.modelData.kind !== "app"
                                 text: row.modelData.kind === "cmd" ? "RUN" : "BIN"
-                                color: row.current ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55) : root.dim(0.4)
+                                color: row.current ? Qt.rgba(pal.bg.r, pal.bg.g, pal.bg.b, 0.55) : root.dim(0.4)
                                 font.family: root.fMono
                                 font.pixelSize: 10
                                 font.letterSpacing: 1
