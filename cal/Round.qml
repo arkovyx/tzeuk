@@ -1,19 +1,21 @@
 import QtQuick
 
 import "../themes"
+import "../palette"
 
 // round icon button; icons are drawn, so no icon font is needed
 Rectangle {
+    readonly property var pal: PaletteState.of("calendar", Theme)
     id: rb
 
     property string kind
-    property color ink: Theme.fg
+    property color ink: pal.fg
     property bool hoverable: true
     signal clicked
 
     width: 40; height: 40; radius: 20
-    color: hoverable && rbHov.hovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.18)
-                                      : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.10)
+    color: hoverable && rbHov.hovered ? Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, 0.18)
+                                      : Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, 0.10)
 
     Canvas {
         anchors.centerIn: parent
