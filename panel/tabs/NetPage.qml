@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import "../../services"
 import "../../themes"
+import "../../palette"
 
 Item {
+    readonly property var pal: PaletteState.of("panel", Theme)
     id: page
 
 
@@ -12,12 +14,12 @@ Item {
     readonly property string fSans: Theme.fontSans !== "" ? Theme.fontSans : "sans-serif"
 
     // ═══ dynamic palette ═══
-    readonly property color nBlack: Theme.bg
-    readonly property color nWhite: Theme.fg
-    readonly property color nRed: Theme.accent
-    readonly property color nDim: Theme.line
-    readonly property color nSurface: Theme.surfaceHi
-    readonly property color nText: Theme.nText
+    readonly property color nBlack: pal.bg
+    readonly property color nWhite: pal.fg
+    readonly property color nRed: pal.accent
+    readonly property color nDim: pal.line
+    readonly property color nSurface: pal.surfaceHi
+    readonly property color nText: pal.nText
 
     Component.onCompleted: Net.active = true
     Component.onDestruction: Net.active = false

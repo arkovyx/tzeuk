@@ -1,11 +1,14 @@
 import QtQuick
 import Quickshell
+import "../../themes"
+import "../../palette"
 
 Item {
+    readonly property var pal: PaletteState.of("cava", Theme)
     id: root
     property int diameter: 220
-    property color vizColor: Theme.accent
-    property color trackColor: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
+    property color vizColor: pal.accent
+    property color trackColor: Qt.rgba(pal.fg.r, pal.fg.g, pal.fg.b, 0.08)
 
     implicitWidth: diameter
     implicitHeight: diameter
