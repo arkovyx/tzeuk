@@ -6,8 +6,10 @@ import Quickshell.Wayland
 import "../themes"
 import "../services"
 import "media"
+import "../palette"
 
 PanelWindow {
+    readonly property var pal: PaletteState.of("media", Theme)
     id: win
     property bool opened: false
     signal closeRequested()
@@ -43,7 +45,7 @@ PanelWindow {
         height: 580
         radius: 28
         color: Qt.rgba(0.04, 0.04, 0.04, 0.68)
-        border.color: dragging ? Theme.accent : Theme.fade(Theme.fg, 0.12)
+        border.color: dragging ? pal.accent : Theme.fade(pal.fg, 0.12)
         border.width: 1
         clip: true
 
@@ -136,7 +138,7 @@ PanelWindow {
                             model: 3
                             Rectangle {
                                 width: 20; height: 2; radius: 1
-                                color: card.dragging ? Theme.accent : Theme.fade(Theme.fg, 0.4)
+                                color: card.dragging ? pal.accent : Theme.fade(pal.fg, 0.4)
                                 Behavior on color { ColorAnimation { duration: 150 } }
                             }
                         }
@@ -144,7 +146,7 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "NOW PLAYING"
-                        color: Theme.dim
+                        color: pal.dim
                         font.family: Theme.font
                         font.pixelSize: 10
                         font.letterSpacing: 2
@@ -152,7 +154,7 @@ PanelWindow {
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 6; height: 6; radius: 3
-                        color: MediaPlayer.isPlaying ? Theme.accent : Theme.fade(Theme.fg, 0.3)
+                        color: MediaPlayer.isPlaying ? pal.accent : Theme.fade(pal.fg, 0.3)
                         SequentialAnimation on opacity {
                             running: MediaPlayer.isPlaying
                             loops: Animation.Infinite
@@ -167,13 +169,13 @@ PanelWindow {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28; height: 28; radius: 14
-                    color: closeHover.containsMouse ? Theme.accent : Theme.fade(Theme.fg, 0.08)
+                    color: closeHover.containsMouse ? pal.accent : Theme.fade(pal.fg, 0.08)
                     Behavior on color { ColorAnimation { duration: 150 } }
                     z: 2
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
-                        color: closeHover.containsMouse ? Theme.bg : Theme.fg
+                        color: closeHover.containsMouse ? pal.bg : pal.fg
                         font.pixelSize: 14
                         font.bold: true
                     }
@@ -208,7 +210,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         text: win.p && win.p.trackTitle ? win.p.trackTitle : "Nothing Playing"
-                        color: Theme.fg
+                        color: pal.fg
                         font.family: Theme.sans
                         font.pixelSize: 26
                         font.bold: true
@@ -220,13 +222,13 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 36
                         Layout.preferredHeight: 2
-                        color: Theme.accent
+                        color: pal.accent
                     }
 
                     Text {
                         Layout.fillWidth: true
                         text: win.p && win.p.trackArtist ? win.p.trackArtist : "—"
-                        color: Theme.dim
+                        color: pal.dim
                         font.family: Theme.sans
                         font.pixelSize: 15
                         elide: Text.ElideRight
@@ -245,7 +247,7 @@ PanelWindow {
                             }
                             return parts.join(" · ")
                         }
-                        color: Theme.fade(Theme.fg, 0.4)
+                        color: Theme.fade(pal.fg, 0.4)
                         font.family: Theme.font
                         font.pixelSize: 11
                         elide: Text.ElideRight
@@ -272,14 +274,14 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
                     radius: 2
-                    color: Theme.fade(Theme.fg, 0.12)
+                    color: Theme.fade(pal.fg, 0.12)
 
                     Rectangle {
                         width: parent.width * (MediaPlayer.length > 0
                             ? Math.min(1, MediaPlayer.position / MediaPlayer.length) : 0)
                         height: parent.height
                         radius: parent.radius
-                        color: Theme.accent
+                        color: pal.accent
                     }
 
                     MouseArea {
@@ -302,14 +304,14 @@ PanelWindow {
                     Layout.fillWidth: true
                     Text {
                         text: win.formatTime(MediaPlayer.position)
-                        color: Theme.dim
+                        color: pal.dim
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
                     Item { Layout.fillWidth: true }
                     Text {
                         text: win.formatTime(MediaPlayer.length)
-                        color: Theme.dim
+                        color: pal.dim
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
@@ -329,16 +331,16 @@ PanelWindow {
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
                     radius: 20
-                    color: shuffleBtn.shuffleActive ? Theme.accent
-                        : (shuffleHover.containsMouse ? Theme.fade(Theme.fg, 0.12) : "transparent")
-                    border.color: shuffleBtn.shuffleActive ? Theme.accent : Theme.fade(Theme.fg, 0.15)
+                    color: shuffleBtn.shuffleActive ? pal.accent
+                        : (shuffleHover.containsMouse ? Theme.fade(pal.fg, 0.12) : "transparent")
+                    border.color: shuffleBtn.shuffleActive ? pal.accent : Theme.fade(pal.fg, 0.15)
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰒝"
-                        color: shuffleBtn.shuffleActive ? Theme.bg : Theme.fg
+                        color: shuffleBtn.shuffleActive ? pal.bg : pal.fg
                         font.family: Theme.font
                         font.pixelSize: 16
                     }
@@ -367,16 +369,16 @@ PanelWindow {
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
                     radius: 20
-                    color: repeatBtn.repeatState > 0 ? Theme.accent
-                        : (repeatHover.containsMouse ? Theme.fade(Theme.fg, 0.12) : "transparent")
-                    border.color: repeatBtn.repeatState > 0 ? Theme.accent : Theme.fade(Theme.fg, 0.15)
+                    color: repeatBtn.repeatState > 0 ? pal.accent
+                        : (repeatHover.containsMouse ? Theme.fade(pal.fg, 0.12) : "transparent")
+                    border.color: repeatBtn.repeatState > 0 ? pal.accent : Theme.fade(pal.fg, 0.15)
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     Text {
                         anchors.centerIn: parent
                         text: repeatBtn.repeatState === 2 ? "󰑖" : "󰑗"
-                        color: repeatBtn.repeatState > 0 ? Theme.bg : Theme.fg
+                        color: repeatBtn.repeatState > 0 ? pal.bg : pal.fg
                         font.family: Theme.font
                         font.pixelSize: 16
                     }
@@ -403,7 +405,7 @@ PanelWindow {
 
                 Text {
                     text: (!win.p || win.p.volume === 0) ? "󰝟" : "󰕾"
-                    color: Theme.dim
+                    color: pal.dim
                     font.family: Theme.font
                     font.pixelSize: 14
                 }
@@ -412,13 +414,13 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 3
                     radius: 1.5
-                    color: Theme.fade(Theme.fg, 0.12)
+                    color: Theme.fade(pal.fg, 0.12)
 
                     Rectangle {
                         width: parent.width * Math.max(0, Math.min(1, win.p ? win.p.volume : 0))
                         height: parent.height
                         radius: parent.radius
-                        color: Theme.fg
+                        color: pal.fg
                     }
 
                     MouseArea {
@@ -438,7 +440,7 @@ PanelWindow {
                 Text {
                     text: win.p && win.p.volume !== undefined
                         ? Math.round(win.p.volume * 100) + "%" : "—"
-                    color: Theme.dim
+                    color: pal.dim
                     font.family: Theme.font
                     font.pixelSize: 11
                     Layout.preferredWidth: 36
@@ -448,12 +450,12 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 14
-                    color: Theme.fade(Theme.fg, 0.15)
+                    color: Theme.fade(pal.fg, 0.15)
                 }
 
                 Text {
                     text: (win.p && win.p.identity) || "No Player"
-                    color: Theme.dim
+                    color: pal.dim
                     font.family: Theme.font
                     font.pixelSize: 10
                     font.letterSpacing: 1
