@@ -1,0 +1,2 @@
+singleton PaletteState 1.0 PaletteState.qml
+PalettePicker 1.0 PalettePicker.qml
