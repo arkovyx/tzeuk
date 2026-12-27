@@ -6,6 +6,7 @@ import "../themes"
 import "../services"
 import "../powermenu"
 import "../glyphs"
+import "../palette"
 
 PanelWindow {
     id: win
@@ -19,6 +20,9 @@ PanelWindow {
     WlrLayershell.namespace: "tzeuk-desktop"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    readonly property var palDesktop: PaletteState.of("desktop", Theme)
+    readonly property var palCava: PaletteState.of("cava", Theme)
+
     readonly property var hmon: Hyprland.monitorFor(modelData)
     readonly property bool home: hmon && hmon.activeWorkspace
         ? hmon.activeWorkspace.toplevels.values.length === 0
@@ -28,7 +32,6 @@ PanelWindow {
     readonly property string iPause: Theme.cp(0xF03E4)
     readonly property bool blinkOn: true
 
-    // ── NEUTRAL SAFE COLOR (readable on any wallpaper) ──
     readonly property color neutral:     "#B8B8B8"
     readonly property color neutralDim:  "#7A7A7A"
 
@@ -48,14 +51,12 @@ PanelWindow {
         y: 76
         spacing: 2
 
-        // Time — pywal accent (dynamic)
         Row {
-            Num { text: Qt.formatDateTime(clock.date, "HH"); font.pixelSize: 96; color: Theme.accent; font.variableAxes: { "ROND": 100 } }
-            Num { text: ":"; font.pixelSize: 96; color: Theme.accent; font.variableAxes: { "ROND": 100 } }
-            Num { text: Qt.formatDateTime(clock.date, "mm"); font.pixelSize: 96; color: Theme.accent; font.variableAxes: { "ROND": 100 } }
+            Num { text: Qt.formatDateTime(clock.date, "HH"); font.pixelSize: 96; color: win.palDesktop.accent; font.variableAxes: { "ROND": 100 } }
+            Num { text: ":"; font.pixelSize: 96; color: win.palDesktop.accent; font.variableAxes: { "ROND": 100 } }
+            Num { text: Qt.formatDateTime(clock.date, "mm"); font.pixelSize: 96; color: win.palDesktop.accent; font.variableAxes: { "ROND": 100 } }
         }
 
-        // Date — neutral dash + neutral text
         Row {
             topPadding: 14
             spacing: 12
@@ -75,7 +76,6 @@ PanelWindow {
             }
         }
 
-        // Underline
         Item {
             width: 56
             height: 5
@@ -89,7 +89,6 @@ PanelWindow {
 
         Item { width: 1; height: 14 }
 
-        // Stats — neutral
         Row {
             spacing: 22
 
@@ -148,7 +147,6 @@ PanelWindow {
             }
         }
 
-        // Music — neutral
         Row {
             topPadding: 8
             spacing: 10
@@ -172,7 +170,7 @@ PanelWindow {
         }
     }
 
-    // Cava viz — pywal accent (dynamic)
+    // Cava viz — follows the "cava" component
     Row {
         id: viz
         visible: Cava.available && win.home
@@ -202,10 +200,10 @@ PanelWindow {
                         height: viz.d
                         radius: viz.d / 2
                         color: up === parent.lit
-                            ? Theme.accent
+                            ? win.palCava.accent
                             : up < parent.lit
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                                : Qt.rgba(Theme.s3.r, Theme.s3.g, Theme.s3.b, 0.5)
+                                ? Qt.rgba(win.palCava.accent.r, win.palCava.accent.g, win.palCava.accent.b, 0.45)
+                                : Qt.rgba(win.palCava.s3.r, win.palCava.s3.g, win.palCava.s3.b, 0.5)
                     }
                 }
             }
