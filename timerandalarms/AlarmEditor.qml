@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 import "../themes"
+import "../palette"
 
 Item {
+    readonly property var pal: PaletteState.of("clock", Theme)
     id: editor
     property int hour: 7
     property int minute: 30
@@ -10,12 +12,12 @@ Item {
 
     readonly property string fDot: Theme.fontDoto !== "" ? Theme.fontDoto : "Space Mono"
     readonly property string fMono: Theme.fontMono !== "" ? Theme.fontMono : "Space Mono"
-    readonly property color cFg: Theme.fg
-    readonly property color cAccent: Theme.accent
-    readonly property color cDim: Theme.line
-    readonly property color cText: Theme.nText
-    readonly property color cBg: Theme.bg
-    readonly property color cSurf: Theme.surfaceHi
+    readonly property color cFg: pal.fg
+    readonly property color cAccent: pal.accent
+    readonly property color cDim: pal.line
+    readonly property color cText: pal.nText
+    readonly property color cBg: pal.bg
+    readonly property color cSurf: pal.surfaceHi
 
     function wrapHour(val) {
         if (val < 0) return 23
