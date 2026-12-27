@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import "../../themes"
 import "../../services"
+import "../../palette"
 
 RowLayout {
+    readonly property var pal: PaletteState.of("media", Theme)
     spacing: 16
 
     Repeater {
@@ -29,12 +31,12 @@ RowLayout {
             radius: width / 2
 
             color: hover.containsMouse
-                ? (modelData.primary ? Qt.lighter(Theme.accent, 1.15)
-                                     : Theme.fade(Theme.fg, 0.10))
-                : (modelData.primary ? Theme.accent
-                                     : Theme.fade(Theme.fg, 0.05))
+                ? (modelData.primary ? Qt.lighter(pal.accent, 1.15)
+                                     : Theme.fade(pal.fg, 0.10))
+                : (modelData.primary ? pal.accent
+                                     : Theme.fade(pal.fg, 0.05))
 
-            border.color: modelData.primary ? Theme.accent : Theme.fade(Theme.fg, 0.15)
+            border.color: modelData.primary ? pal.accent : Theme.fade(pal.fg, 0.15)
             border.width: 1
             opacity: modelData.canDo ? 1.0 : 0.40
 
@@ -43,7 +45,7 @@ RowLayout {
             Text {
                 anchors.centerIn: parent
                 text: modelData.icon
-                color: modelData.primary ? Theme.bg : Theme.fg
+                color: modelData.primary ? pal.bg : pal.fg
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: modelData.primary ? 22 : 16
             }

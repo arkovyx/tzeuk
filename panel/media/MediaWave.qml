@@ -1,8 +1,10 @@
 import QtQuick
 import "../../themes"
 import "../../services"
+import "../../palette"
 
 Canvas {
+    readonly property var pal: PaletteState.of("media", Theme)
     id: root
 
     onPaint: {
@@ -11,7 +13,7 @@ Canvas {
 
         const bars = Cava.values
         if (!bars || bars.length === 0 || !MediaPlayer.isPlaying) {
-            ctx.strokeStyle = Theme.fade(Theme.fg, 0.15)
+            ctx.strokeStyle = Theme.fade(pal.fg, 0.15)
             ctx.lineWidth = 2
             ctx.beginPath()
             ctx.moveTo(0, height / 2)

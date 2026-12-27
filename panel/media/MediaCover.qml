@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Effects
 import "../../themes"
 import "../../services"
+import "../../palette"
 
 Item {
+    readonly property var pal: PaletteState.of("media", Theme)
     id: root
 
     Item {
@@ -14,8 +16,8 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: width / 2
-            color: Theme.fade(Theme.fg, 0.06)
-            border.color: MediaPlayer.isPlaying ? Theme.accent : Theme.fade(Theme.fg, 0.20)
+            color: Theme.fade(pal.fg, 0.06)
+            border.color: MediaPlayer.isPlaying ? pal.accent : Theme.fade(pal.fg, 0.20)
             border.width: 2
             Behavior on border.color { ColorAnimation { duration: 400 } }
         }
@@ -29,7 +31,7 @@ Item {
             // Fallback bg (also masked to circle)
             Rectangle {
                 anchors.fill: parent
-                color: Theme.fade(Theme.fg, 0.08)
+                color: Theme.fade(pal.fg, 0.08)
             }
 
             // Album art (square; the layer mask clips it to a circle)
@@ -64,8 +66,8 @@ Item {
             width: parent.width * 0.16
             height: width
             radius: width / 2
-            color: Theme.bg
-            border.color: Theme.fade(Theme.fg, 0.30)
+            color: pal.bg
+            border.color: Theme.fade(pal.fg, 0.30)
             border.width: 1
             z: 2
         }
