@@ -39,6 +39,14 @@ Singleton {
         { id: "shot",         label: "shot",         roles: roles }
     ]
 
+    // ── custom palette ──────────────────────────────────────────
+    readonly property int customMax: 12
+    readonly property var defaultCustom: [
+        "#d71921", "#ffffff", "#000000", "#8c8c8c",
+        "#14a4dc", "#00ff88", "#ffcc00", "#cba6f7"
+    ]
+    property var custom: []
+
     FileView {
         id: walFile
         path: Quickshell.env("HOME") + "/.cache/wal/colors.json"
@@ -55,6 +63,15 @@ Singleton {
         onFileChanged: reload()
         onLoaded: ps.readOverrides()
         onLoadFailed: ps.overrides = ({})
+    }
+
+    FileView {
+        id: cuFile
+        path: Quickshell.shellDir + "/palette/custom.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: ps.readCustom()
+        onLoadFailed: { ps.custom = ps.defaultCustom.slice(); ps.saveCustom() }
     }
 
     function readWal() {
@@ -76,6 +93,60 @@ Singleton {
 
     function save() { ovFile.setText(JSON.stringify(overrides, null, 2) + "\n") }
 
+    function validHex(h) { return /^#[0-9a-f]{6}$/.test(String(h).toLowerCase()) }
+
+    function readCustom() {
+        try {
+            var a = JSON.parse(cuFile.text()), out = []
+            for (var i = 0; i < a.length && out.length < customMax; i++) {
+                var h = String(a[i]).toLowerCase()
+                if (validHex(h) && out.indexOf(h) < 0) out.push(h)
+            }
+            custom = out
+        } catch (e) { custom = defaultCustom.slice() }
+        revision++
+    }
+
+    function saveCustom() { cuFile.setText(JSON.stringify(custom, null, 2) + "\n") }
+
+    function addCustom(hex) {
+        hex = String(hex).toLowerCase()
+        if (!validHex(hex)) return -1
+        var a = custom.slice()
+        var at = a.indexOf(hex)
+        if (at >= 0) return at
+        if (a.length >= customMax) return -1
+        a.push(hex)
+        custom = a
+        revision++
+        saveCustom()
+        return a.length - 1
+    }
+
+    function updateCustom(i, hex) {
+        hex = String(hex).toLowerCase()
+        if (!validHex(hex)) return false
+        var a = custom.slice()
+        if (i < 0 || i >= a.length) return false
+        a[i] = hex
+        custom = a
+        revision++
+        saveCustom()
+        return true
+    }
+
+    function removeCustom(i) {
+        var a = custom.slice()
+        if (i < 0 || i >= a.length) return ""
+        var gone = a[i]
+        a.splice(i, 1)
+        custom = a
+        revision++
+        saveCustom()
+        return gone
+    }
+
+    // ── resolution ──────────────────────────────────────────────
     function pick(comp, role, fallback) {
         var r = revision
         var ov = overrides
@@ -98,7 +169,6 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, a)
     }
 
-    // Every entry is a color object, so pal.fg.r / .hslLightness always work.
     function of(comp, theme) {
         var fg     = toColor(pick(comp, "fg",     theme.fg))
         var bg     = toColor(pick(comp, "bg",     theme.bg))
@@ -127,7 +197,7 @@ Singleton {
 
     function setOverride(comp, role, hex) {
         hex = String(hex).toLowerCase()
-        if (!/^#[0-9a-f]{6}$/.test(hex)) return
+        if (!validHex(hex)) return
         var ov = overrides
         if (!ov[comp]) ov[comp] = {}
         ov[comp][role] = hex
