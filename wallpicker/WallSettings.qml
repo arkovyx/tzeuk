@@ -17,7 +17,7 @@ QtObject {
 
     property string wallpaperBackend: "auto"
 
-    readonly property var setAnimations: ["fade", "wipe", "wave", "grow", "center", "outer", "any"]
+    readonly property var setAnimations: ["random"]
     property real transitionDuration: 0.85
     property int transitionFps: 60
 
